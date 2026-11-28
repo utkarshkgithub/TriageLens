@@ -9,10 +9,10 @@ from collections import OrderedDict
 from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, BackgroundTasks, HTTPException, Request
 from pydantic import ValidationError
 
-from app.schemas import PRContext
+from app.schemas import PRContext, ReviewNotice
 
 router = APIRouter()
 
@@ -40,7 +40,7 @@ class DeliveryCache:
 
 
 @router.post("/webhooks/github")
-async def github_webhook(request: Request) -> Any:
+async def github_webhook(request: Request, background_tasks: BackgroundTasks) -> Any:
     settings = request.app.state.settings
     secret = settings.github_webhook_secret.get_secret_value()
     if not secret:
@@ -127,23 +127,46 @@ async def github_webhook(request: Request) -> Any:
             cache.release(delivery)
             raise
         if not enabled:
+            notifier = getattr(request.app.state, "notify_review_notice", None)
+            if notifier is not None:
+                background_tasks.add_task(notifier, ReviewNotice(context=context, status="paused"))
             return {"status": "ignored", "delivery_id": delivery, "reason": "reviews_paused"}
     quota_charged = False
-    if settings.multi_tenant_enabled:
-        if context.installation_id is None:
-            cache.release(delivery)
-            return {"status": "ignored", "delivery_id": delivery, "reason": "installation_unclaimed"}
+    if settings.multi_tenant_enabled and (context.installation_id is None or store is None):
+        cache.release(delivery)
         if store is None:
-            cache.release(delivery)
             raise HTTPException(503, "Storage is required in multi-tenant mode")
-        verdict = await store.claim_webhook_quota(context.installation_id)
-        if verdict == "unclaimed":
+        return {"status": "ignored", "delivery_id": delivery, "reason": "installation_unclaimed"}
+    # Connected installations consume the same allowance in single-workspace deployments.
+    if store is not None and context.installation_id is not None:
+        try:
+            verdict = await store.claim_webhook_quota(context.installation_id)
+            if verdict == "unclaimed" and settings.multi_tenant_enabled:
+                cache.release(delivery)
+                return {
+                    "status": "ignored",
+                    "delivery_id": delivery,
+                    "reason": "installation_unclaimed",
+                }
+            if verdict == "quota_exceeded":
+                cache.release(delivery)
+                notifier = getattr(request.app.state, "notify_review_notice", None)
+                if notifier is not None:
+                    quota = await store.quota_state(context.installation_id)
+                    background_tasks.add_task(
+                        notifier, ReviewNotice(context=context, status="limit_reached", quota=quota)
+                    )
+                from fastapi.responses import JSONResponse
+
+                return JSONResponse(
+                    {"detail": "Daily pull request review quota exceeded for this installation"},
+                    status_code=429,
+                    background=background_tasks,
+                )
+            quota_charged = verdict == "allowed"
+        except Exception:
             cache.release(delivery)
-            return {"status": "ignored", "delivery_id": delivery, "reason": "installation_unclaimed"}
-        if verdict == "quota_exceeded":
-            cache.release(delivery)
-            raise HTTPException(429, "Daily pull request review quota exceeded for this installation")
-        quota_charged = True
+            raise
     try:
         request.app.state.worker.enqueue(context)
     except asyncio.QueueFull as exc:

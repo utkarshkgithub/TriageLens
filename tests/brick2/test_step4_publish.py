@@ -6,12 +6,19 @@ import httpx
 import pytest
 from app.agents.dedupe_rank import dedupe_rank, severity_label
 from app.agents.orchestrator import ReviewOrchestrator
+from app.compat import LEGACY_NAMESPACE
 from app.config import Settings
 from app.github.client import GitHubFetcher
 from app.github.pr_publisher import PRPublisher
 from app.llm.vllm_client import VLLMClient
 from app.pipeline.stage0 import Stage0
-from app.schemas import FinderOutput, PRSource, ReviewResult, ReviewTelemetry, VerifierOutput
+from app.schemas import (
+    FinderOutput,
+    PRSource,
+    ReviewResult,
+    ReviewTelemetry,
+    VerifierOutput,
+)
 from conftest import completion, verified
 
 
@@ -72,7 +79,7 @@ def test_boundaries(candidate, score, tier):
     assert dedupe_rank([verified(candidate, score)])[0].tier == tier
 
 
-@pytest.mark.parametrize("scenario", ["normal", "422", "stale", "duplicate", "dry"])
+@pytest.mark.parametrize("scenario", ["normal", "422", "stale", "duplicate", "legacy_duplicate", "dry"])
 def test_publication(bundle, candidate, scenario):
     async def run():
         result = ReviewResult(
@@ -87,11 +94,11 @@ def test_publication(bundle, candidate, scenario):
                     200,
                     json=[
                         {
-                            "body": f"<!-- talkbridge:{bundle.context.head_sha} -->",
-                            "user": {"login": "talkbridge[bot]", "type": "Bot"},
+                            "body": f"<!-- {LEGACY_NAMESPACE if scenario == 'legacy_duplicate' else 'triagelens'}:{bundle.context.head_sha} -->",
+                            "user": {"login": "triagelens[bot]", "type": "Bot"},
                         }
                     ]
-                    if scenario == "duplicate"
+                    if scenario in {"duplicate", "legacy_duplicate"}
                     else [],
                 )
             if request.method == "GET":
@@ -114,14 +121,14 @@ def test_publication(bundle, candidate, scenario):
             base_url="https://api.github.com", transport=httpx.MockTransport(respond)
         ) as http:
             github = GitHubFetcher(Settings(_env_file=None), http)
-            github.app_identity = AsyncMock(return_value=(42, "talkbridge"))
+            github.app_identity = AsyncMock(return_value=(42, "triagelens"))
             github.installation_headers = AsyncMock(return_value={"Authorization": "Bearer fake"})
             publication = await PRPublisher(github, enabled=scenario != "dry").publish(result)
-            assert f"<!-- talkbridge:{bundle.context.head_sha} -->" in publication.summary
+            assert f"<!-- triagelens:{bundle.context.head_sha} -->" in publication.summary
             assert "PR findings: 1" in publication.summary
             if scenario == "dry":
                 assert not seen and publication.dry_run and not result.findings[0].posted_to_pr
-            elif scenario in ("stale", "duplicate"):
+            elif scenario in ("stale", "duplicate", "legacy_duplicate"):
                 assert publication.warnings
                 assert not any(r.method == "POST" and r.url.path.endswith("/reviews") for r in seen)
             else:
@@ -206,7 +213,7 @@ def test_sandboxed_stages_zero_to_four():
             base_url="https://api.github.com", transport=httpx.MockTransport(respond)
         ) as http:
             github = GitHubFetcher(settings, http)
-            github.app_identity = AsyncMock(return_value=(42, "talkbridge"))
+            github.app_identity = AsyncMock(return_value=(42, "triagelens"))
             github.installation_headers = AsyncMock(return_value={})
             pipeline = ReviewOrchestrator(
                 Stage0(settings), VLLMClient(settings, http), PRPublisher(github, enabled=True)
@@ -249,7 +256,7 @@ def test_review_retry_repairs_check_without_duplicate_comments(bundle, candidate
                 reviews.append(
                     {
                         **json.loads(request.content),
-                        "user": {"login": "talkbridge[bot]", "type": "Bot"},
+                        "user": {"login": "triagelens[bot]", "type": "Bot"},
                     }
                 )
                 return httpx.Response(201, json={"id": 1})
@@ -267,11 +274,12 @@ def test_review_retry_repairs_check_without_duplicate_comments(bundle, candidate
             base_url="https://api.github.com", transport=httpx.MockTransport(respond)
         ) as http:
             github = GitHubFetcher(Settings(_env_file=None), http)
-            github.app_identity = AsyncMock(return_value=(42, "talkbridge"))
+            github.app_identity = AsyncMock(return_value=(42, "triagelens"))
             github.installation_headers = AsyncMock(return_value={})
             publisher = PRPublisher(github, enabled=True)
             with pytest.raises(httpx.HTTPStatusError):
                 await publisher.publish(result)
+            assert result.findings[0].posted_to_pr
             await publisher.publish(result)
             await publisher.publish(result)
             assert len(reviews) == len(checks) == 1
@@ -346,7 +354,7 @@ def test_foreign_marker_and_check_do_not_block_publication(bundle, candidate):
                         200,
                         json=[
                             {
-                                "body": f"<!-- talkbridge:{bundle.context.head_sha} -->",
+                                "body": f"<!-- triagelens:{bundle.context.head_sha} -->",
                                 "user": {"login": "someone-else", "type": "User"},
                             }
                         ],
@@ -363,7 +371,7 @@ def test_foreign_marker_and_check_do_not_block_publication(bundle, candidate):
             base_url="https://api.github.com", transport=httpx.MockTransport(respond)
         ) as http:
             github = GitHubFetcher(Settings(_env_file=None), http)
-            github.app_identity = AsyncMock(return_value=(42, "talkbridge"))
+            github.app_identity = AsyncMock(return_value=(42, "triagelens"))
             github.installation_headers = AsyncMock(return_value={})
             await PRPublisher(github, enabled=True).publish(result)
             assert (
@@ -387,7 +395,7 @@ def test_app_identity_is_authenticated_and_cached(bundle):
             seen.append(request)
             assert request.headers["Authorization"] == "Bearer signed-app-jwt"
             if request.url.path == "/app":
-                return httpx.Response(200, json={"id": 42, "slug": "talkbridge"})
+                return httpx.Response(200, json={"id": 42, "slug": "triagelens"})
             assert json.loads(request.content)["permissions"] == {
                 "contents": "read",
                 "pull_requests": "write",
@@ -405,8 +413,8 @@ def test_app_identity_is_authenticated_and_cached(bundle):
                 http,
             )
             with patch("app.github.client.jwt.encode", return_value="signed-app-jwt"):
-                assert await github.app_identity() == (42, "talkbridge")
-                assert await github.app_identity() == (42, "talkbridge")
+                assert await github.app_identity() == (42, "triagelens")
+                assert await github.app_identity() == (42, "triagelens")
                 headers = await github.installation_headers(
                     bundle.context.model_copy(update={"installation_id": 10}), write=True
                 )

@@ -13,7 +13,6 @@ import {
   LuLink2 as Link2,
   LuLogOut as LogOut,
   LuMenu as Menu,
-  LuWorkflow as Workflow,
   LuX as X,
 } from "react-icons/lu";
 import { ThemeToggle } from "./ThemeToggle";
@@ -32,7 +31,6 @@ const navigation = [
   { href: "/security", label: "Security", icon: Shield },
   { href: "/analytics", label: "Analytics & usage", icon: Activity },
   { href: "/settings", label: "Settings", icon: Settings },
-  { href: "/workflow", label: "Pipeline", icon: Workflow },
   { href: "/connections", label: "Connections", icon: Link2 },
 ];
 export function AppShell({ children }: { children: React.ReactNode }) {
@@ -130,7 +128,7 @@ function WorkspaceShell({
       >
         <Link href="/dashboard" className="saas-brand">
           <PixelMark />
-          <span>TalkBridge</span>
+          <span>TriageLens</span>
           <span className="pixel-beta">BETA</span>
         </Link>
         <div className="workspace-picker">
@@ -154,9 +152,6 @@ function WorkspaceShell({
               </DropdownMenuItem>
               <DropdownMenuItem onClick={() => navigate("/connections")}>
                 <Link2 size={14} /> Manage connections
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => navigate("/workflow")}>
-                <Workflow size={14} /> Review pipeline
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
@@ -183,13 +178,13 @@ function WorkspaceShell({
             Every finding includes the evidence, confidence, and a suggested
             fix.
           </p>
-          <Link href="/workflow" onClick={() => setOpen(false)}>
-            <BookOpen size={14} /> How reviews work
+          <Link href="/reviews" onClick={() => setOpen(false)}>
+            <BookOpen size={14} /> Browse PR reviews
           </Link>
         </div>
         <div className="sidebar-account">
           <div className="account-avatar">
-            {user?.name?.slice(0, 2).toUpperCase() || "TB"}
+            {user?.name?.slice(0, 2).toUpperCase() || "TL"}
           </div>
           <div>
             <strong>{user?.name || "Developer"}</strong>
@@ -231,7 +226,7 @@ function WorkspaceShell({
                 aria-label="Account menu"
               >
                 <span className="account-avatar small">
-                  {user?.name?.slice(0, 2).toUpperCase() || "TB"}
+                  {user?.name?.slice(0, 2).toUpperCase() || "TL"}
                 </span>
                 <ChevronDown size={12} />
               </DropdownMenuTrigger>
@@ -240,9 +235,6 @@ function WorkspaceShell({
                   Signed in as
                   <strong>{user?.email || user?.name || "Developer"}</strong>
                 </div>
-                <DropdownMenuItem onClick={() => router.push("/connections")}>
-                  <Link2 size={14} /> Manage connections
-                </DropdownMenuItem>
                 <DropdownMenuItem
                   onClick={() => {
                     const form = document.getElementById(

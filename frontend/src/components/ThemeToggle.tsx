@@ -23,16 +23,16 @@ function subscribe(onChange: () => void) {
     if (getAppearance() === "system") apply("system");
   };
   const storageChanged = (event: StorageEvent) => {
-    if (event.key === "talkbridge-theme") {
+    if (event.key === "triagelens-theme") {
       apply(valid(event.newValue));
       onChange();
     }
   };
-  window.addEventListener("talkbridge:theme", onChange);
+  window.addEventListener("triagelens:theme", onChange);
   window.addEventListener("storage", storageChanged);
   media.addEventListener("change", systemChanged);
   return () => {
-    window.removeEventListener("talkbridge:theme", onChange);
+    window.removeEventListener("triagelens:theme", onChange);
     window.removeEventListener("storage", storageChanged);
     media.removeEventListener("change", systemChanged);
   };
@@ -46,11 +46,11 @@ export function ThemeToggle() {
   function select(value: Appearance) {
     apply(value);
     try {
-      localStorage.setItem("talkbridge-theme", value);
+      localStorage.setItem("triagelens-theme", value);
     } catch {
       /* The current selection still works without browser storage. */
     }
-    window.dispatchEvent(new Event("talkbridge:theme"));
+    window.dispatchEvent(new Event("triagelens:theme"));
   }
   return (
     <div className="theme-control" role="group" aria-label="Appearance">

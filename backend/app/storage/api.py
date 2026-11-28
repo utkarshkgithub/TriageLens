@@ -8,9 +8,17 @@ from fastapi import APIRouter, HTTPException, Query, Request
 
 from app.agents.dedupe_rank import label_for
 from app.agents.orchestrator import ReviewOrchestrator
+from app.compat import dashboard_header
 from app.llm.vllm_client import VLLMClient
 from app.pipeline.stage0 import Stage0
-from app.schemas import ReviewActivity, ReviewList, ReviewTelemetry, StoredReview, TelemetrySummary
+from app.schemas import (
+    ActivityDay,
+    ReviewActivity,
+    ReviewList,
+    ReviewTelemetry,
+    StoredReview,
+    TelemetrySummary,
+)
 from app.storage.db import ReviewStore
 from app.storage.replay import load_fixture
 
@@ -29,7 +37,7 @@ def store_for(request: Request) -> ReviewStore:
 def tenant_user(request: Request) -> str | None:
     if not request.app.state.settings.multi_tenant_enabled:
         return None
-    user = (request.headers.get("X-TalkBridge-User") or "").strip()
+    user = dashboard_header(request.headers, "User").strip()
     return user or None
 
 
@@ -184,3 +192,10 @@ async def review_activity(
             )
         )
     return items
+
+
+@router.get("/activity/calendar", response_model=list[ActivityDay])
+async def activity_calendar(
+    request: Request, repo: str | None = Query(None, max_length=200)
+) -> list[ActivityDay]:
+    return await store_for(request).activity_calendar(tenant_user(request), repo)

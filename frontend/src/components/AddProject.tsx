@@ -1,5 +1,6 @@
 "use client";
 
+import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { SiGithub } from "react-icons/si";
@@ -91,6 +92,7 @@ export function AddProject({
         ? (data.items as GitHubInstallation[])
         : [];
       setInstallations(next);
+      toast.success("GitHub projects synced");
       if (next.some((i) => i.status === "active")) {
         setLoadingRepos(true);
         setRepos([]);
@@ -100,11 +102,12 @@ export function AddProject({
         setLoadingRepos(false);
       }
     } catch (e) {
-      setError(
+      const message =
         e instanceof Error
           ? e.message
-          : "Could not sync GitHub App installations.",
-      );
+          : "Could not sync GitHub App installations.";
+      setError(message);
+      toast.error("Could not sync projects", { description: message });
     } finally {
       setSyncing(false);
     }
@@ -124,10 +127,10 @@ export function AddProject({
             <h2 id="add-project-heading">Add project</h2>
             <p>
               {!githubConnected
-                ? "Connect GitHub to select repositories where TalkBridge should review pull requests."
+                ? "Connect GitHub to select repositories where TriageLens should review pull requests."
                 : hasActiveInstall
-                  ? "Pull requests on these repositories automatically trigger TalkBridge reviews."
-                  : "Install the TalkBridge GitHub App on specific repositories, then sync."}
+                  ? "Pull requests on these repositories automatically trigger TriageLens reviews."
+                  : "Install the TriageLens GitHub App on specific repositories, then sync."}
             </p>
           </div>
         </div>

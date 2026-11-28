@@ -1,29 +1,19 @@
 """Review publication with valid head-line anchors and a dry-run default."""
 
 import asyncio
-import html
+from collections.abc import Callable
 
-from app.agents.dedupe_rank import severity_label
+from app.compat import LEGACY_BRAND, LEGACY_NAMESPACE
 from app.github.client import GitHubFetcher
-from app.schemas import PublishResult, ReviewResult
-
-
-def finding_body(result: ReviewResult, index: int) -> str:
-    finding = result.findings[index]
-    # Escape HTML so model or repository content cannot inject mentions or markup controls.
-    body = (
-        f"{severity_label(finding)} ({finding.verification.calibrated_confidence}/100)\n\n"
-        + html.escape(finding.candidate.reasoning).replace("@", "&#64;")
-        + "\n\nRefutation attempted: "
-        + html.escape(finding.verification.refutation_attempt).replace("@", "&#64;")
-    )
-    if finding.candidate.suggested_patch:
-        body += (
-            "\n\nSuggested patch (review before applying):\n\n<pre>"
-            + html.escape(finding.candidate.suggested_patch).replace("@", "&#64;")
-            + "</pre>"
-        )
-    return body[:20000]
+from app.github.review_messages import (
+    finding_body,
+    location,
+    notice_body,
+    notice_marker,
+    result_status,
+    summary_body,
+)
+from app.schemas import PRContext, PublishResult, ReviewNotice, ReviewResult
 
 
 class PRPublisher:
@@ -37,20 +27,23 @@ class PRPublisher:
             return await self._publish(result)
 
     async def _ensure_check(
-        self, result: ReviewResult, publication: PublishResult, headers: dict[str, str], status: str
+        self, context: PRContext, publication: PublishResult, headers: dict[str, str], status: str
     ) -> None:
-        repo = f"/repos/{result.bundle.context.repo_full_name}"
+        repo = f"/repos/{context.repo_full_name}"
         app_id, _ = await self.github.app_identity()
         response = await self.github.client.get(
-            f"{repo}/commits/{result.bundle.context.head_sha}/check-runs",
-            params={"check_name": "TalkBridge", "app_id": app_id, "per_page": 100},
+            f"{repo}/commits/{context.head_sha}/check-runs",
+            params={"app_id": app_id, "per_page": 100},
             headers=headers,
         )
         response.raise_for_status()
         existing = [
-            c for c in response.json().get("check_runs", []) if c.get("app", {}).get("id") == app_id
+            c
+            for c in response.json().get("check_runs", [])
+            if c.get("app", {}).get("id") == app_id
+            and c.get("name", "TriageLens") in {"TriageLens", LEGACY_BRAND}
         ]
-        body = {**publication.check, "output": {"title": "TalkBridge review", "summary": status}}
+        body = {**publication.check, "output": {"title": "TriageLens review", "summary": status}}
         if existing:
             # Keep one check on retry after a review was accepted but check creation failed.
             body.pop("head_sha")
@@ -93,41 +86,60 @@ class PRPublisher:
                 )
                 indices.append(index)
             else:
-                fallback.append(f"{candidate.file}:{candidate.line_start}\n\n{body}")
-        counts = {
-            tier: sum(f.tier == tier for f in result.findings)
-            for tier in ("post_to_pr", "dashboard_only", "discarded")
-        }
-        status = (
-            "Partial review: inference or context processing was incomplete."
-            if result.errors or bundle.sast_status != "completed" or bundle.warnings
-            else "Review completed."
-        )
-        marker = f"<!-- talkbridge:{context.head_sha} -->"
-        summary = (
-            f"{marker}\n## TalkBridge review\n{status}\n\nDepth: {bundle.depth_mode.value}. "
-            f"PR findings: {counts['post_to_pr']}. Dashboard only: {counts['dashboard_only']}. "
-            f"Suppressed: {counts['discarded']}.\n\n" + "\n\n".join(fallback)
-        )
-        if bundle.warnings:
-            summary += "\n\nContext warnings:\n" + "\n".join(
-                "- " + html.escape(warning[:500]).replace("@", "&#64;")
-                for warning in bundle.warnings[:10]
-            )
+                fallback.append(f"{location(candidate.file, candidate.line_start)}\n\n{body}")
+        _, title, message = result_status(result)
+        status = f"{title}. {message}"
+        marker = f"<!-- triagelens:{context.head_sha} -->"
+        summary = summary_body(result, fallback)
         publication = PublishResult(
             dry_run=not self.enabled,
             inline_comments=comments,
             summary=summary[:60000],
             check={
-                "name": "TalkBridge",
+                "name": "TriageLens",
                 "head_sha": context.head_sha,
                 "status": "completed",
                 "conclusion": "neutral",
                 "external_id": context.delivery_id,
             },
         )
-        if not self.enabled:
+
+        def mark_inline_published() -> None:
+            for index in indices:
+                result.findings[index].posted_to_pr = True
+
+        await self._submit(context, publication, marker, status, mark_inline_published)
+        return publication
+
+    async def publish_notice(self, notice: ReviewNotice) -> PublishResult:
+        async with self.lock:
+            summary = notice_body(notice)
+            publication = PublishResult(
+                dry_run=not self.enabled,
+                summary=summary,
+                check={
+                    "name": "TriageLens",
+                    "head_sha": notice.context.head_sha,
+                    "status": "completed",
+                    "conclusion": "neutral",
+                    "external_id": notice.context.delivery_id,
+                },
+            )
+            marker = notice_marker(notice)
+            await self._submit(notice.context, publication, marker, summary)
             return publication
+
+    async def _submit(
+        self,
+        context: PRContext,
+        publication: PublishResult,
+        marker: str,
+        status: str,
+        on_inline_published: Callable[[], None] | None = None,
+    ) -> None:
+        if not self.enabled:
+            return
+        comments = publication.inline_comments
         client = self.github.client
         headers = await self.github.installation_headers(context, write=True)
         _, app_slug = await self.github.app_identity()
@@ -137,7 +149,7 @@ class PRPublisher:
         response.raise_for_status()
         if response.json()["head"]["sha"] != context.head_sha:
             publication.warnings.append("PR head changed; stale review was not published")
-            return publication
+            return
         # One review per head SHA, even across process restarts or reopened webhook deliveries.
         for page in range(1, 32):
             existing = await client.get(
@@ -146,14 +158,18 @@ class PRPublisher:
             existing.raise_for_status()
             reviews = existing.json()
             if any(
-                marker in (r.get("body") or "")
+                (
+                    marker in (r.get("body") or "")
+                    or marker.replace("triagelens:", f"{LEGACY_NAMESPACE}:")
+                    in (r.get("body") or "")
+                )
                 and r.get("user", {}).get("login") == f"{app_slug}[bot]"
                 and r.get("user", {}).get("type") == "Bot"
                 for r in reviews
             ):
                 publication.warnings.append("Review already exists for this head SHA")
-                await self._ensure_check(result, publication, headers, status)
-                return publication
+                await self._ensure_check(context, publication, headers, status)
+                return
             if len(reviews) < 100:
                 break
         else:
@@ -171,7 +187,8 @@ class PRPublisher:
                 publication.summary
                 + "\n\n"
                 + "\n\n".join(
-                    str(c["path"]) + ":" + str(c["line"]) + "\n" + str(c["body"]) for c in comments
+                    location(str(c["path"]), int(c["line"])) + "\n\n" + str(c["body"])
+                    for c in comments
                 )
             )[:60000]
             response = await client.post(
@@ -185,8 +202,7 @@ class PRPublisher:
             )
         else:
             response.raise_for_status()
-            for index in indices:
-                result.findings[index].posted_to_pr = True
+            if comments and on_inline_published is not None:
+                on_inline_published()
         response.raise_for_status()
-        await self._ensure_check(result, publication, headers, status)
-        return publication
+        await self._ensure_check(context, publication, headers, status)

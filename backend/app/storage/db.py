@@ -9,7 +9,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import AsyncConnectionPool
 
-from app.schemas import ReviewList, ReviewResult, StoredReview
+from app.schemas import ActivityDay, ReviewList, ReviewQuota, ReviewResult, StoredReview
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS reviews (
@@ -175,7 +175,9 @@ class ReviewStore:
                 (*params, limit, offset),
             )
             items = [StoredReview.model_validate(row) for row in await cursor.fetchall()]
-            cursor = await connection.execute(f"SELECT count(*) AS total FROM reviews{where}", params)
+            cursor = await connection.execute(
+                f"SELECT count(*) AS total FROM reviews{where}", params
+            )
             total = (await cursor.fetchone())["total"]
         return ReviewList(items=items, total=total, limit=limit, offset=offset)
 
@@ -236,6 +238,35 @@ class ReviewStore:
                 (days, *params),
             )
             return list(await cursor.fetchall())
+
+    async def activity_calendar(
+        self, tenant_user_id: str | None, repo: str | None = None
+    ) -> List[ActivityDay]:
+        predicate, params = _tenant_predicate(tenant_user_id)
+        where = "model_profile != 'replay' AND created_at >= ((now() AT TIME ZONE 'UTC')::date - 364) AT TIME ZONE 'UTC' AND created_at < ((now() AT TIME ZONE 'UTC')::date + 1) AT TIME ZONE 'UTC'"
+        if predicate:
+            where += f" AND {predicate}"
+        if repo is not None:
+            where += " AND lower(result->'bundle'->'context'->>'repo_full_name')=lower(%s)"
+            params = (*params, repo)
+        async with self.pool.connection() as connection:
+            cursor = await connection.execute(
+                "SELECT (created_at AT TIME ZONE 'UTC')::date AS date, count(*) AS reviews "
+                f"FROM reviews WHERE {where} GROUP BY 1 ORDER BY 1",
+                params,
+            )
+            return [ActivityDay.model_validate(row) for row in await cursor.fetchall()]
+
+    async def quota_state(self, installation_id: int) -> ReviewQuota | None:
+        async with self.pool.connection() as connection:
+            cursor = await connection.execute(
+                "SELECT CASE WHEN usage_date=CURRENT_DATE THEN daily_count ELSE 0 END AS used, "
+                "daily_limit AS limit, (CURRENT_DATE + 1)::timestamptz AS resets_at "
+                "FROM github_installations WHERE installation_id=%s",
+                (installation_id,),
+            )
+            row = await cursor.fetchone()
+        return ReviewQuota.model_validate(row) if row else None
 
     async def upsert_installation_event(
         self,

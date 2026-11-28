@@ -8,6 +8,7 @@ import {
 } from "@/lib/auth/oauth";
 import { PageSkeleton } from "@/components/PageSkeleton";
 import { AddProject } from "@/components/AddProject";
+import { WorkspacePanel, SettingsRow } from "@/components/WorkspacePrimitives";
 import { ThemeToggle } from "@/components/ThemeToggle";
 export default function Page() {
   return (
@@ -23,46 +24,48 @@ async function Content() {
     listInstallations(user.id),
   ]);
   return (
-    <main className="main-content">
+    <main className="main-content workspace-page workspace-stack">
       <div className="page-heading">
         <div>
           <h1>Settings</h1>
           <p>Account, appearance, and repository review configuration.</p>
         </div>
       </div>
-      <section className="surface settings-panel">
-        <h2>Account & appearance</h2>
-        <dl className="settings-facts">
-          <div>
-            <dt>Signed in as</dt>
-            <dd>
-              {user.name}
-              {user.email && ` · ${user.email}`}
-            </dd>
-          </div>
-          <div>
-            <dt>Identity provider</dt>
-            <dd>{user.provider}</dd>
-          </div>
-          <div>
-            <dt>Theme</dt>
-            <dd>
-              <ThemeToggle />
-            </dd>
-          </div>
-        </dl>
-        <Link className="back-link" href="/connections">
-          Manage connected accounts
-        </Link>
-      </section>
-      <section className="surface settings-panel">
+      <WorkspacePanel
+        title="Account & appearance"
+        description="Your workspace identity and display preferences."
+        footer={
+          <Link
+            className="text-sm text-primary hover:underline"
+            href="/connections"
+          >
+            Manage connected accounts
+          </Link>
+        }
+      >
+        <SettingsRow label="Signed in as">
+          <span className="block">{user.name}</span>
+          {user.email && (
+            <span className="mt-1 block text-muted-foreground">
+              {user.email}
+            </span>
+          )}
+        </SettingsRow>
+        <SettingsRow label="Identity provider">{user.provider}</SettingsRow>
+        <SettingsRow
+          label="Theme"
+          description="Choose light, dark, or your system preference."
+        >
+          <ThemeToggle />
+        </SettingsRow>
+      </WorkspacePanel>
+      <div className="workspace-section-heading">
         <h2>Project configuration</h2>
-        <p className="fine-print">
-          Select a project below to view its information, review history, and
-          automatic review settings. Changes apply to everyone sharing that
-          installation.
+        <p>
+          Select a project to inspect its information, review history, and
+          automatic review settings.
         </p>
-      </section>
+      </div>
       <AddProject
         githubConnected={linked.some(
           (connection) => connection.provider === "github",

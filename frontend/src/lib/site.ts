@@ -4,9 +4,9 @@ if (!["https:", "http:"].includes(url.protocol) || url.username || url.password)
   throw new Error("SITE_URL must be an HTTP(S) origin without credentials.");
 
 export const site = {
-  name: "TalkBridge",
+  name: "TriageLens",
   origin: url.origin,
-  title: "TalkBridge | Evidence-backed AI code reviews",
+  title: "TriageLens | Evidence-backed AI code reviews",
   description:
     "Review pull requests with verified findings, confidence scores, and suggested fixes. Connect GitHub, GitLab, or Bitbucket and keep control of what ships.",
   indexable:

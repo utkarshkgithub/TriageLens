@@ -5,7 +5,7 @@ export default function NotFound() {
     <main className="not-found">
       <Link href="/" className="saas-brand">
         <PixelMark />
-        <span>TalkBridge</span>
+        <span>TriageLens</span>
       </Link>
       <div className="not-found-scene">
         <span className="pixel-404">404</span>

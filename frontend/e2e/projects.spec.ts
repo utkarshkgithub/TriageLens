@@ -12,8 +12,8 @@ test("project settings, security, analytics and quota", async ({
       await page.request.post("/api/auth/demo", {
         headers: { origin },
         form: {
-          email: "demo@talkbridge.local",
-          password: "TalkBridgeDemo!2026",
+          email: "demo@triagelens.local",
+          password: "TriageLensDemo!2026",
         },
         maxRedirects: 0,
       })
@@ -33,6 +33,11 @@ test("project settings, security, analytics and quota", async ({
       },
     });
   });
+  await page.route("**/api/backend/activity/calendar**", (route) =>
+    route.fulfill({
+      json: [{ date: new Date().toISOString().slice(0, 10), reviews: 3 }],
+    }),
+  );
   await page.route("**/api/backend/activity?*", (route) =>
     route.fulfill({
       json: [
@@ -91,7 +96,14 @@ test("project settings, security, analytics and quota", async ({
   await page.getByRole("tab", { name: "Review settings" }).click();
   await page.getByRole("switch").uncheck();
   await page.getByRole("button", { name: "Save changes" }).click();
-  await expect(page.getByRole("status")).toHaveText("Project settings saved.");
+  await expect(page.locator(".settings-savebar [role=status]")).toHaveText(
+    "Project settings saved.",
+  );
+  await expect(
+    page
+      .locator("[data-sonner-toast]")
+      .filter({ hasText: "Project settings saved" }),
+  ).toBeVisible();
   await page.reload();
   await page.getByRole("tab", { name: "Review settings" }).click();
   await expect(page.getByRole("switch")).not.toBeChecked();
@@ -105,7 +117,14 @@ test("project settings, security, analytics and quota", async ({
   await page
     .getByRole("link", { name: "Analytics & usage", exact: true })
     .click();
-  await expect(page.getByText("1 review runs in this period")).toBeVisible();
+  await expect(page.getByText("1 review run in this period")).toBeVisible();
+  await expect(
+    page.getByRole("group", { name: /Daily review activity/ }),
+  ).toBeVisible();
+  await page.screenshot({
+    path: testInfo.outputPath("activity-heatmap.png"),
+    fullPage: true,
+  });
   await page.getByRole("tab", { name: "Quality metrics" }).click();
   await expect(
     page.getByRole("heading", { name: "Finding observations by category" }),
@@ -129,5 +148,13 @@ test("project settings, security, analytics and quota", async ({
     page.getByRole("heading", { name: "Settings", exact: true }),
   ).toBeVisible();
   await fits();
+  expect(
+    await page.locator('#dashboard-navigation a[href="/workflow"]').count(),
+  ).toBe(0);
+  await page.getByRole("button", { name: "Account menu" }).click();
+  await expect(
+    page.getByRole("menuitem", { name: "Manage connections" }),
+  ).toHaveCount(0);
+  await expect(page.getByRole("menuitem", { name: "Sign out" })).toBeVisible();
   expect(errors).toEqual([]);
 });

@@ -5,6 +5,7 @@ from uuid import uuid4
 
 import psycopg
 import pytest
+from app.compat import LOCAL_DATABASE_URL
 from app.config import Settings
 from app.main import create_app
 from app.storage.replay import load_fixture
@@ -18,7 +19,7 @@ def database_url():
     import os
 
     base = os.environ.get(
-        "TEST_DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/talkbridge"
+        "TEST_DATABASE_URL", LOCAL_DATABASE_URL
     )
     name = "tb_test_" + uuid4().hex
     with psycopg.connect(base, autocommit=True) as connection:

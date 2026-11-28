@@ -152,11 +152,11 @@ export async function POST(
       createHash("sha256").update(value).digest();
     const correctEmail = timingSafeEqual(
       digest(email),
-      digest(process.env.DEMO_AUTH_EMAIL || "demo@talkbridge.local"),
+      digest(process.env.DEMO_AUTH_EMAIL || "demo@triagelens.local"),
     );
     const correctPassword = timingSafeEqual(
       digest(password),
-      digest(process.env.DEMO_AUTH_PASSWORD || "TalkBridgeDemo!2026"),
+      digest(process.env.DEMO_AUTH_PASSWORD || "TriageLensDemo!2026"),
     );
     if (!correctEmail || !correctPassword) {
       await query("UPDATE demo_attempts SET count=count+1 WHERE email=$1", [

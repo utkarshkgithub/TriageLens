@@ -1,8 +1,8 @@
 # AGENTS.md — Build Playbook & Runtime Agent Specifications
 
 This file governs **both**:
-1. **Part A (Coding Agent Playbook):** How coding agents build TalkBridge **brick by brick** and **step by step** without breaking architectural invariants or jumping ahead of verified tests.
-2. **Part B (Runtime Review Agent Contracts):** Exact boundaries, inputs, and prompt behaviors for TalkBridge's Stage 1–3 LLM agents.
+1. **Part A (Coding Agent Playbook):** How coding agents build TriageLens **brick by brick** and **step by step** without breaking architectural invariants or jumping ahead of verified tests.
+2. **Part B (Runtime Review Agent Contracts):** Exact boundaries, inputs, and prompt behaviors for TriageLens's Stage 1–3 LLM agents.
 
 ---
 

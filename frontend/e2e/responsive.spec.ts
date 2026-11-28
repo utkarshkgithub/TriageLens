@@ -37,7 +37,7 @@ test("all screens fit phone, tablet, and desktop widths", async ({
     await fits("Landing");
     await page.goto("/login");
     await expect(
-      page.getByRole("heading", { name: "Sign in to TalkBridge" }),
+      page.getByRole("heading", { name: "Sign in to TriageLens" }),
     ).toBeVisible();
     await fits("Login");
     if (viewport.width > 700) {

@@ -1,3 +1,4 @@
+import { legacyNamespace } from "@/lib/legacy";
 import { randomBytes, createHash } from "node:crypto";
 import { cookies } from "next/headers";
 import {
@@ -119,7 +120,7 @@ export async function startOAuth(
       Date.now() + 600_000,
     ],
   );
-  (await cookies()).set("talkbridge_oauth", browser, {
+  (await cookies()).set("triagelens_oauth", browser, {
     ...cookieOptions,
     maxAge: 600,
   });
@@ -152,7 +153,9 @@ export async function finishOAuth(
   code: string,
 ) {
   const jar = await cookies();
-  const browser = jar.get("talkbridge_oauth")?.value;
+  const browser =
+    jar.get("triagelens_oauth")?.value ||
+    jar.get(`${legacyNamespace}_oauth`)?.value;
   if (!browser || !state || !code)
     throw new Error("Authorization expired. Start again.");
   const flow = (
@@ -161,7 +164,8 @@ export async function finishOAuth(
       [hash(state), hash(browser), provider, Date.now()],
     )
   ).rows[0];
-  jar.set("talkbridge_oauth", "", { ...cookieOptions, maxAge: 0 });
+  jar.set("triagelens_oauth", "", { ...cookieOptions, maxAge: 0 });
+  jar.set(`${legacyNamespace}_oauth`, "", { ...cookieOptions, maxAge: 0 });
   if (!flow) throw new Error("Authorization expired. Start again.");
   const current = await getUser();
   if (flow.intent === "connect" && current?.id !== flow.user_id)

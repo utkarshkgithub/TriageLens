@@ -1,6 +1,6 @@
-# TalkBridge Architecture
+# TriageLens Architecture
 
-This document defines the end-to-end technical architecture of **TalkBridge** across all four build bricks and all four review stages. Every schema, prompt boundary, and module contract here corresponds directly to the build steps in [AGENTS.md](./AGENTS.md) and the verification gates in [TESTING.md](./TESTING.md).
+This document defines the end-to-end technical architecture of **TriageLens** across all four build bricks and all four review stages. Every schema, prompt boundary, and module contract here corresponds directly to the build steps in [AGENTS.md](./AGENTS.md) and the verification gates in [TESTING.md](./TESTING.md).
 
 ---
 
@@ -93,7 +93,7 @@ baseline, model improvement or full live exit gate is claimed by the dashboard w
 ## 3. Target Repository Layout
 
 ```text
-TalkBridge/
+TriageLens/
 ├── backend/
 │   ├── pyproject.toml
 │   ├── app/
@@ -254,7 +254,7 @@ Every Stage 2 verification request uses `guided_json=VerifierOutput.model_json_s
   4. Tags severity: `🔴 Important` (`important`), `🟡 Nit` (`nit`), `🟣 Pre-existing` (`pre_existing=true`).
 - **Stage 4 (`github/pr_publisher.py`):**
   - Posts `post_to_pr` findings as inline GitHub PR review comments anchored to valid diff positions.
-  - Posts **1** summary comment containing counts across tiers, depth mode used (`Quick`/`Standard`/`Deep`), and link to the TalkBridge Dashboard PR view.
+  - Posts **1** summary comment containing counts across tiers, depth mode used (`Quick`/`Standard`/`Deep`), and link to the TriageLens Dashboard PR view.
   - Updates GitHub Check Run with `status="completed"`, `conclusion="neutral"`.
 
 ### 5.4 Baseline Evaluation Architecture (`evaluation/run_eval.py`)

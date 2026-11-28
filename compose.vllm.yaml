@@ -18,7 +18,7 @@ services:
     ports:
       - "127.0.0.1:8001:8000"
     volumes:
-      - talkbridge_model_cache:/root/.cache/huggingface
+      - triagelens_model_cache:/root/.cache/huggingface
     shm_size: 2gb
     deploy:
       resources:
@@ -29,4 +29,5 @@ services:
               capabilities: [gpu]
 
 volumes:
-  talkbridge_model_cache:
+  triagelens_model_cache:
+    name: talkbridge_talkbridge_model_cache

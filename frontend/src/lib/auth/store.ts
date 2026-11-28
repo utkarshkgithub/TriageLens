@@ -1,3 +1,4 @@
+import { LOCAL_DATABASE_URL } from "@/lib/legacy";
 import { Pool, type QueryResultRow } from "pg";
 import {
   randomBytes,
@@ -10,9 +11,7 @@ function connectionString() {
   const url =
     process.env.DATABASE_URL ||
     process.env.TEST_DATABASE_URL ||
-    (process.env.NODE_ENV === "production"
-      ? ""
-      : "postgresql://postgres:postgres@localhost:5432/talkbridge");
+    (process.env.NODE_ENV === "production" ? "" : LOCAL_DATABASE_URL);
   if (!url) throw new Error("DATABASE_URL is required in production.");
   if (!url.startsWith("postgresql") && !url.startsWith("postgres://"))
     throw new Error("DATABASE_URL must use a postgresql scheme.");
@@ -113,7 +112,9 @@ export async function secret() {
 }
 
 export async function encrypt(value: string) {
-  const key = createHash("sha256").update(await secret()).digest();
+  const key = createHash("sha256")
+    .update(await secret())
+    .digest();
   const iv = randomBytes(12);
   const cipher = createCipheriv("aes-256-gcm", key, iv);
   return Buffer.concat([
@@ -125,7 +126,9 @@ export async function encrypt(value: string) {
 }
 
 export async function decrypt(value: string) {
-  const key = createHash("sha256").update(await secret()).digest();
+  const key = createHash("sha256")
+    .update(await secret())
+    .digest();
   const data = Buffer.from(value, "base64url");
   const decipher = createDecipheriv("aes-256-gcm", key, data.subarray(0, 12));
   decipher.setAuthTag(data.subarray(-16));

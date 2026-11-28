@@ -23,7 +23,7 @@ export function MarketingHeader() {
     <header className="marketing-header marketing-header-cells">
       <Link href="/" className="saas-brand">
         <PixelMark />
-        <span>TalkBridge</span>
+        <span>TriageLens</span>
       </Link>
       <nav className="marketing-primary-nav" aria-label="Site navigation">
         {links.map((link) => (
@@ -57,7 +57,7 @@ export function MarketingHeader() {
                   <Link
                     href="/"
                     className="marketing-menu-brand"
-                    aria-label="TalkBridge home"
+                    aria-label="TriageLens home"
                     onClick={() => setOpen(false)}
                   >
                     <PixelMark />

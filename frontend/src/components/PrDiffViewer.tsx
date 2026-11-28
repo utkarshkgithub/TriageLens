@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 import { Fragment, useState } from "react";
 import {
   LuCodeXml as Code2,
@@ -30,8 +31,12 @@ function FindingCard({ finding }: { finding: Finding }) {
       await navigator.clipboard.writeText(f.candidate.suggested_patch || "");
       setCopyError(false);
       setCopied(true);
+      toast.success("Suggested patch copied");
     } catch {
       setCopyError(true);
+      toast.error("Could not copy patch", {
+        description: "Select the patch and copy it manually.",
+      });
     }
   }
   return (

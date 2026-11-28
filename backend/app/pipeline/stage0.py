@@ -3,6 +3,7 @@
 import asyncio
 import logging
 
+from app.compat import LEGACY_NAMESPACE
 from app.config import Settings
 from app.pipeline.ast_extractor import extract_context, load_review_rules
 from app.pipeline.depth_router import route_depth
@@ -26,7 +27,8 @@ class Stage0:
         hunks = clean_diff(
             source.diff,
             enforce_style=self.settings.enforce_style_diff
-            or "<!-- talkbridge: enforce-style -->" in rules,
+            or "<!-- triagelens: enforce-style -->" in rules
+            or f"<!-- {LEGACY_NAMESPACE}: enforce-style -->" in rules,
         )
         chunks = extract_context(hunks, source.files, max_lines=self.settings.ast_max_lines)
         scan = self.scanner.scan(source.files, hunks)

@@ -2,11 +2,11 @@ import { site } from "@/lib/site";
 
 export function GET() {
   return new Response(
-    `# TalkBridge
+    `# TriageLens
 
 > Evidence-backed AI code reviews for pull requests.
 
-TalkBridge presents review findings with confidence scores, attempted refutations, and suggested fixes. Developers decide what ships.
+TriageLens presents review findings with confidence scores, attempted refutations, and suggested fixes. Developers decide what ships.
 
 ## Public product information
 

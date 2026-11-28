@@ -1,4 +1,4 @@
-# TalkBridge frontend
+# TriageLens frontend
 
 The public landing page is `/`. Sign in at `/login` to open `/dashboard`, `/reviews`, `/insights`, `/workflow`, and `/connections`.
 
@@ -16,8 +16,8 @@ Open http://127.0.0.1:3000. Use this same origin in `AUTH_URL`; changing between
 
 Start the backend with PostgreSQL storage and `DEMO_REPLAY_MODE=true` as described in the root README. The frontend's test sign-in uses:
 
-- Email: `demo@talkbridge.local`
-- Password: `TalkBridgeDemo!2026`
+- Email: `demo@triagelens.local`
+- Password: `TriageLensDemo!2026`
 
 The login form can fill these credentials. This is an explicit local test account, not an email registration system. It is unavailable when `NODE_ENV=production`, even if `DEMO_AUTH_ENABLED=true`. Override the email/password with the variables in `.env.example` or set `DEMO_AUTH_ENABLED=false` to disable it locally.
 

@@ -26,7 +26,7 @@ export const metadata: Metadata = {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "TalkBridge. Find the bugs. Keep the signal.",
+        alt: "TriageLens. Find the bugs. Keep the signal.",
       },
     ],
   },
@@ -37,7 +37,7 @@ export const metadata: Metadata = {
     images: [
       {
         url: "/og-image.png",
-        alt: "TalkBridge. Find the bugs. Keep the signal.",
+        alt: "TriageLens. Find the bugs. Keep the signal.",
       },
     ],
   },

@@ -215,7 +215,7 @@
           "file": "auth/login.py",
           "line_start": 4,
           "line_end": 4,
-          "rule_id": "Users.somilgupta.Desktop.work.TalkBridge.semgrep_rules.python-sql-fstring",
+          "rule_id": "Users.somilgupta.Desktop.work.TriageLens.semgrep_rules.python-sql-fstring",
           "cwe_id": "CWE-89",
           "message": "SQL executed through an f-string may allow injection. Verify bindings.",
           "severity": "ERROR"

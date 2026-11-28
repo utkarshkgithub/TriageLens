@@ -1,15 +1,13 @@
+import { legacyNamespace } from "@/lib/legacy";
 import { randomBytes } from "node:crypto";
 import { cookies } from "next/headers";
 import { connection, type NextRequest } from "next/server";
 import { redirect } from "next/navigation";
 import { hash, query, secret, type User } from "./store";
 
-const DEV_ORIGINS = new Set([
-  "http://127.0.0.1:3000",
-  "http://localhost:3000",
-]);
+const DEV_ORIGINS = new Set(["http://127.0.0.1:3000", "http://localhost:3000"]);
 
-export const SESSION_COOKIE = "talkbridge_session";
+export const SESSION_COOKIE = "triagelens_session";
 export const cookieOptions = {
   httpOnly: true,
   secure: process.env.NODE_ENV === "production",
@@ -57,7 +55,10 @@ function identityAllowed(id: string) {
 }
 export async function getUser(): Promise<User | null> {
   await connection();
-  const token = (await cookies()).get(SESSION_COOKIE)?.value;
+  const jar = await cookies();
+  const token =
+    jar.get(SESSION_COOKIE)?.value ||
+    jar.get(`${legacyNamespace}_session`)?.value;
   if (!token) return null;
   const user =
     (
@@ -84,20 +85,28 @@ export async function createSession(user: User) {
     [user.id, user.name, user.email, user.provider],
   );
   const jar = await cookies();
-  const old = jar.get(SESSION_COOKIE)?.value;
+  const old =
+    jar.get(SESSION_COOKIE)?.value ||
+    jar.get(`${legacyNamespace}_session`)?.value;
   if (old) await query("DELETE FROM sessions WHERE token=$1", [hash(old)]);
   await query("DELETE FROM sessions WHERE expires<=$1", [Date.now()]);
   const token = randomBytes(32).toString("base64url");
-  await query("INSERT INTO sessions (token, user_id, expires) VALUES ($1,$2,$3)", [
-    hash(token),
-    user.id,
-    Date.now() + 7 * 86400_000,
-  ]);
+  await query(
+    "INSERT INTO sessions (token, user_id, expires) VALUES ($1,$2,$3)",
+    [hash(token), user.id, Date.now() + 7 * 86400_000],
+  );
+  jar.set(`${legacyNamespace}_session`, "", { ...cookieOptions, maxAge: 0 });
   jar.set(SESSION_COOKIE, token, { ...cookieOptions, maxAge: 7 * 86400 });
 }
 export async function logout() {
   const jar = await cookies();
-  const token = jar.get(SESSION_COOKIE)?.value;
-  if (token) await query("DELETE FROM sessions WHERE token=$1", [hash(token)]);
+  const tokens = new Set([
+    jar.get(SESSION_COOKIE)?.value,
+    jar.get(`${legacyNamespace}_session`)?.value,
+  ]);
+  for (const token of tokens)
+    if (token)
+      await query("DELETE FROM sessions WHERE token=$1", [hash(token)]);
   jar.set(SESSION_COOKIE, "", { ...cookieOptions, maxAge: 0 });
+  jar.set(`${legacyNamespace}_session`, "", { ...cookieOptions, maxAge: 0 });
 }

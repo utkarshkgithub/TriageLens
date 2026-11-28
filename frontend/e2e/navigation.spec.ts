@@ -1,6 +1,6 @@
 import { test, expect } from "@playwright/test";
 
-test("workspace shell survives navigation and pipeline loading", async ({
+test("workspace shell survives navigation and activity loading", async ({
   page,
 }, testInfo) => {
   const hydrationErrors: string[] = [];
@@ -16,7 +16,7 @@ test("workspace shell survives navigation and pipeline loading", async ({
     .origin;
   const login = await page.request.post("/api/auth/demo", {
     headers: { origin },
-    form: { email: "demo@talkbridge.local", password: "TalkBridgeDemo!2026" },
+    form: { email: "demo@triagelens.local", password: "TriageLensDemo!2026" },
     maxRedirects: 0,
   });
   expect(login.status()).toBe(303);
@@ -55,22 +55,22 @@ test("workspace shell survives navigation and pipeline loading", async ({
   const ready = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route(/\/api\/backend\/reviews\?/, async (route) => {
+  await page.route(/\/api\/backend\/activity\?/, async (route) => {
     await ready;
     await route.continue();
   });
   try {
     if (testInfo.project.name === "mobile")
       await page.getByRole("button", { name: "Open navigation" }).click();
-    await page.getByRole("link", { name: "Pipeline", exact: true }).click();
-    await expect(
-      page.getByRole("status", { name: "Loading pipeline" }),
-    ).toBeVisible();
+    await page
+      .getByRole("link", { name: "Analytics & usage", exact: true })
+      .click();
+    await expect(page.getByLabel("Loading activity")).toBeVisible();
     await expect(sidebar).toHaveAttribute("data-persistence-check", "retained");
     await expect(page.locator(".dashboard-topbar")).toBeVisible();
     release();
     await expect(
-      page.getByRole("heading", { name: "Review pipeline", exact: true }),
+      page.getByRole("heading", { name: "Analytics & usage", exact: true }),
     ).toBeVisible();
     await expect(sidebar).toHaveAttribute("data-persistence-check", "retained");
     expect(documents).toBe(0);

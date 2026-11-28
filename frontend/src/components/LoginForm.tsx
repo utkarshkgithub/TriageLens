@@ -1,7 +1,8 @@
 "use client";
 import { SiGithub, SiGoogle } from "react-icons/si";
 import Link from "next/link";
-import { useState } from "react";
+import { toast } from "sonner";
+import { useEffect, useState } from "react";
 import {
   LuEye as Eye,
   LuEyeOff as EyeOff,
@@ -23,6 +24,13 @@ export function LoginForm({
   showCredentials: boolean;
   error?: string;
 }) {
+  useEffect(() => {
+    if (error)
+      toast.error("Sign-in failed", {
+        id: "sign-in-error",
+        description: error,
+      });
+  }, [error]);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
@@ -32,7 +40,7 @@ export function LoginForm({
       <header className="login-header">
         <Link href="/" className="saas-brand">
           <PixelMark />
-          <span>TalkBridge</span>
+          <span>TriageLens</span>
         </Link>
         <ThemeToggle />
       </header>
@@ -58,7 +66,7 @@ export function LoginForm({
         </div>
         <section className="login-panel" aria-labelledby="login-heading">
           <div className="login-card">
-            <h2 id="login-heading">Sign in to TalkBridge</h2>
+            <h2 id="login-heading">Sign in to TriageLens</h2>
             <p>Choose how you want to continue.</p>
             {error && (
               <div className="form-error" role="alert">
@@ -148,16 +156,16 @@ export function LoginForm({
                   <div className="test-credentials">
                     <div>
                       <strong>Local test account</strong>
-                      <code>demo@talkbridge.local</code>
-                      <code>TalkBridgeDemo!2026</code>
+                      <code>demo@triagelens.local</code>
+                      <code>TriageLensDemo!2026</code>
                     </div>
                     <Button
                       type="button"
                       variant="outline"
                       aria-label="Fill test credentials"
                       onClick={() => {
-                        setEmail("demo@talkbridge.local");
-                        setPassword("TalkBridgeDemo!2026");
+                        setEmail("demo@triagelens.local");
+                        setPassword("TriageLensDemo!2026");
                       }}
                     >
                       Fill

@@ -26,7 +26,7 @@ test("offline replay, keyboard confidence, patches and responsive navigation", a
   });
   await page.getByRole("link", { name: "Open your workspace" }).click();
   await expect(
-    page.getByRole("heading", { name: "Sign in to TalkBridge" }),
+    page.getByRole("heading", { name: "Sign in to TriageLens" }),
   ).toBeVisible();
   await page.screenshot({
     path: testInfo.outputPath("login.png"),
@@ -188,7 +188,7 @@ test("authenticated page loads do not prerender session expiry", async ({
     headers: {
       origin: new URL(process.env.BASE_URL || "http://127.0.0.1:3000").origin,
     },
-    form: { email: "demo@talkbridge.local", password: "TalkBridgeDemo!2026" },
+    form: { email: "demo@triagelens.local", password: "TriageLensDemo!2026" },
     maxRedirects: 0,
   });
   expect(response.status()).toBe(303);

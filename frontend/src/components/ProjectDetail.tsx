@@ -1,11 +1,23 @@
 "use client";
+import { toast } from "sonner";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { LuArrowLeft, LuExternalLink, LuFolderGit2 } from "react-icons/lu";
+import {
+  LuArrowLeft,
+  LuExternalLink,
+  LuFolderGit2,
+  LuCheck,
+} from "react-icons/lu";
 import { Button } from "./ui/button";
 import { Badge } from "./ui/badge";
+import { Switch } from "./ui/switch";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "./ui/tabs";
 import { Skeleton } from "./ui/skeleton";
+import {
+  WorkspacePanel,
+  SettingsRow,
+  ResourceError,
+} from "./WorkspacePrimitives";
 import { ActivityPanel } from "./WorkspaceActivity";
 
 type Project = {
@@ -30,6 +42,10 @@ export function ProjectDetail({
   const [notice, setNotice] = useState("");
   const [revision, setRevision] = useState(0);
   const path = `/api/projects/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}`;
+  const reload = () => {
+    setLoading(true);
+    setRevision((value) => value + 1);
+  };
   useEffect(() => {
     const controller = new AbortController();
     fetch(path, { signal: controller.signal, cache: "no-store" })
@@ -52,6 +68,9 @@ export function ProjectDetail({
   }, [path, revision]);
   async function save() {
     setSaving(true);
+    toast.loading("Saving project settings…", {
+      id: `project-settings:${path}`,
+    });
     setError("");
     setNotice("");
     try {
@@ -67,23 +86,33 @@ export function ProjectDetail({
           current && { ...current, automatic_reviews: data.automatic_reviews },
       );
       setNotice("Project settings saved.");
+      toast.success("Project settings saved", {
+        id: `project-settings:${path}`,
+      });
     } catch (error) {
-      setError(
-        error instanceof Error ? error.message : "Could not save settings.",
-      );
+      const message =
+        error instanceof Error
+          ? error.message
+          : "Could not save settings. Your changes are still here.";
+      setError(message);
+      toast.error("Settings were not saved", {
+        id: `project-settings:${path}`,
+        description: message,
+      });
     } finally {
       setSaving(false);
     }
   }
   const name = project?.name || `${owner}/${repo}`;
+  const dirty = project !== null && enabled !== project.automatic_reviews;
   return (
-    <main className="main-content">
+    <main className="main-content workspace-page">
       <Link href="/dashboard" className="back-link">
         <LuArrowLeft size={14} /> All projects
       </Link>
       <div className="page-heading">
-        <div>
-          <h1>
+        <div className="min-w-0">
+          <h1 className="wrap-anywhere">
             <LuFolderGit2 size={22} className="inline-icon" /> {name}
           </h1>
           <p>Repository activity and review configuration.</p>
@@ -95,19 +124,10 @@ export function ProjectDetail({
         )}
       </div>
       {error && (
-        <div role="alert" className="error-banner">
-          {error}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setLoading(true);
-              setRevision((n) => n + 1);
-            }}
-          >
-            Reload project
-          </Button>
-        </div>
+        <ResourceError
+          message={error}
+          retry={project ? () => void save() : reload}
+        />
       )}
       {loading ? (
         <Skeleton className="h-64 w-full" />
@@ -119,138 +139,152 @@ export function ProjectDetail({
               <TabsTrigger value="settings">Review settings</TabsTrigger>
             </TabsList>
             <TabsContent value="overview">
-              <div className="surface settings-panel">
-                <h2>Project information</h2>
-                <dl className="settings-facts">
-                  <div>
-                    <dt>Automatic reviews</dt>
-                    <dd>{project.automatic_reviews ? "Enabled" : "Paused"}</dd>
-                  </div>
-                  <div>
-                    <dt>GitHub App installation</dt>
-                    <dd>#{project.installation_id}</dd>
-                  </div>
-                  <div>
-                    <dt>Review triggers</dt>
-                    <dd>Opened, synchronized, and reopened pull requests</dd>
-                  </div>
-                </dl>
-                <a
-                  className="back-link"
-                  href={`https://github.com/${name}`}
-                  target="_blank"
-                  rel="noreferrer"
+              <div className="workspace-stack">
+                <WorkspacePanel
+                  title="Project information"
+                  description="Repository access and automatic review behavior."
+                  footer={
+                    <a
+                      className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
+                      href={`https://github.com/${name}`}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      View repository on GitHub <LuExternalLink size={14} />
+                    </a>
+                  }
                 >
-                  View repository on GitHub <LuExternalLink size={14} />
-                </a>
+                  <SettingsRow label="Automatic reviews">
+                    <Badge variant="outline">
+                      {project.automatic_reviews ? "Enabled" : "Paused"}
+                    </Badge>
+                  </SettingsRow>
+                  <SettingsRow label="GitHub App installation">
+                    #{project.installation_id}
+                  </SettingsRow>
+                  <SettingsRow label="Review triggers">
+                    Opened, synchronized, and reopened pull requests
+                  </SettingsRow>
+                </WorkspacePanel>
+                <ActivityPanel mode="project" repo={name} />
               </div>
-              <ActivityPanel mode="project" repo={name} />
             </TabsContent>
             <TabsContent value="settings">
-              <form
-                className="surface settings-panel"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void save();
-                }}
-              >
-                <h2>Automatic reviews</h2>
-                {!project.can_configure && (
-                  <p className="fine-print">
-                    Repository admin or maintain permission is required to
-                    change these settings.
-                  </p>
-                )}
-                <p className="fine-print">
-                  Applies to this repository for everyone sharing this GitHub
-                  App installation.
-                </p>
-                <label className="setting-row">
-                  <span>
-                    <strong>Review new pull request events</strong>
-                    <small>
-                      Pausing skips future events without consuming quota.
-                      Already queued reviews can finish.
-                    </small>
-                  </span>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    checked={enabled}
-                    disabled={saving || !project.can_configure}
-                    onChange={(event) => {
-                      setEnabled(event.target.checked);
-                      setNotice("");
-                    }}
-                  />
-                </label>
-                <div className="settings-actions">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    disabled={
-                      saving ||
-                      !project.can_configure ||
-                      enabled === project.automatic_reviews
-                    }
-                    onClick={() => {
-                      setEnabled(project.automatic_reviews);
-                      setNotice("");
-                    }}
-                  >
-                    Discard changes
-                  </Button>
-                  <Button
-                    type="submit"
-                    disabled={
-                      saving ||
-                      !project.can_configure ||
-                      enabled === project.automatic_reviews
-                    }
-                  >
-                    {saving ? "Saving…" : "Save changes"}
-                  </Button>
-                  <span role="status">{notice}</span>
-                </div>
-              </form>
-              <section className="surface settings-panel">
-                <h2>Review behavior</h2>
-                <dl className="settings-facts">
-                  <div>
-                    <dt>Review depth</dt>
-                    <dd>
-                      Adaptive: quick, standard, or deep, based on changes and
-                      critical paths
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Inline threshold</dt>
-                    <dd>
-                      80–100 confidence. 50–79 logged only; below 50 suppressed.
-                    </dd>
-                  </div>
-                  <div>
-                    <dt>Checks and approvals</dt>
-                    <dd>
-                      Neutral checks. Merge decisions stay with your team.
-                    </dd>
-                  </div>
-                </dl>
-                <h3>Repository instructions</h3>
-                <p className="fine-print">
-                  Commit REVIEW.md at the repository root to define explicit
-                  rules. CLAUDE.md is the fallback. Rules are read from the PR
-                  head commit.
-                </p>
-                <a
-                  className="back-link"
-                  href={`https://github.com/${name}/find/HEAD`}
-                  target="_blank"
-                  rel="noreferrer"
+              <div className="workspace-stack">
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void save();
+                  }}
                 >
-                  Find repository rules on GitHub <LuExternalLink size={14} />
-                </a>
-              </section>
+                  <WorkspacePanel
+                    title="Automatic reviews"
+                    description="Changes apply to everyone sharing this repository's GitHub App installation."
+                    footer={
+                      <div className="settings-savebar">
+                        <div
+                          className="text-xs text-muted-foreground"
+                          role="status"
+                        >
+                          {notice ? (
+                            <span className="inline-flex items-center gap-1.5 text-foreground">
+                              <LuCheck />
+                              {notice}
+                            </span>
+                          ) : dirty ? (
+                            "You have unsaved changes"
+                          ) : (
+                            "All changes saved"
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={saving || !dirty}
+                            onClick={() => {
+                              setEnabled(project.automatic_reviews);
+                              setNotice("");
+                            }}
+                          >
+                            Discard changes
+                          </Button>
+                          <Button
+                            type="submit"
+                            disabled={
+                              saving || !project.can_configure || !dirty
+                            }
+                          >
+                            {saving ? "Saving…" : "Save changes"}
+                          </Button>
+                        </div>
+                      </div>
+                    }
+                  >
+                    {!project.can_configure && (
+                      <div className="readonly-notice">
+                        <Badge variant="outline">Read only</Badge>
+                        <p>
+                          Repository admin or maintain permission is required to
+                          change review settings.
+                        </p>
+                      </div>
+                    )}
+                    <SettingsRow
+                      label={
+                        <label htmlFor="automatic-reviews">
+                          Review new pull request events
+                        </label>
+                      }
+                      description="Pausing skips future events without consuming quota. Reviews already in the queue can finish."
+                    >
+                      <Switch
+                        id="automatic-reviews"
+                        aria-label="Review new pull request events"
+                        checked={enabled}
+                        disabled={saving || !project.can_configure}
+                        onCheckedChange={(checked) => {
+                          setEnabled(checked);
+                          setNotice("");
+                        }}
+                      />
+                    </SettingsRow>
+                  </WorkspacePanel>
+                </form>
+                <WorkspacePanel
+                  title="Review behavior"
+                  description="Shared policies keep publication confidence and merge decisions predictable."
+                >
+                  <SettingsRow
+                    label="Review depth"
+                    description="Selected automatically from change size and critical paths."
+                  >
+                    Quick, standard, or deep
+                  </SettingsRow>
+                  <SettingsRow label="Inline confidence threshold">
+                    80–100 confidence
+                  </SettingsRow>
+                  <SettingsRow label="Lower-confidence findings">
+                    50–79 logged only; below 50 suppressed
+                  </SettingsRow>
+                  <SettingsRow label="Checks and approvals">
+                    Neutral checks. Your team decides what ships.
+                  </SettingsRow>
+                </WorkspacePanel>
+                <WorkspacePanel
+                  title="Repository instructions"
+                  description="Commit REVIEW.md at the repository root to define explicit review rules. CLAUDE.md is the fallback. Rules are read from the PR head commit."
+                >
+                  <a
+                    className="inline-flex items-center gap-2 text-sm text-primary hover:underline"
+                    href={`https://github.com/${name}/find/HEAD`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Find repository rules on GitHub <LuExternalLink size={14} />
+                  </a>
+                </WorkspacePanel>
+              </div>
             </TabsContent>
           </Tabs>
         )

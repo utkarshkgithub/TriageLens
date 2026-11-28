@@ -11,15 +11,15 @@ afterEach(() => vi.unstubAllEnvs());
 describe("public crawl policy", () => {
   it("indexes only a configured public production origin", async () => {
     vi.stubEnv("NODE_ENV", "production");
-    vi.stubEnv("SITE_URL", "https://talkbridge.example/product?preview=1");
+    vi.stubEnv("SITE_URL", "https://triagelens.example/product?preview=1");
     vi.stubEnv("SITE_NOINDEX", "false");
     const site = await loadSite();
-    expect(site.origin).toBe("https://talkbridge.example");
+    expect(site.origin).toBe("https://triagelens.example");
     expect(site.indexable).toBe(true);
     const sitemap = (await import("@/app/sitemap")).default();
-    expect(sitemap).toEqual([{ url: "https://talkbridge.example/" }]);
+    expect(sitemap).toEqual([{ url: "https://triagelens.example/" }]);
     const robots = (await import("@/app/robots")).default();
-    expect(robots.sitemap).toBe("https://talkbridge.example/sitemap.xml");
+    expect(robots.sitemap).toBe("https://triagelens.example/sitemap.xml");
   });
 
   it("keeps preview, development, and localhost out of the index", async () => {

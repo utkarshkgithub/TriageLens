@@ -5,6 +5,8 @@ from typing import Literal
 from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.compat import LOCAL_DATABASE_URL
+
 
 class Settings(BaseSettings):
     """Runtime settings loaded from environment variables and `.env`."""
@@ -17,7 +19,7 @@ class Settings(BaseSettings):
 
     app_env: Literal["dev", "test", "prod"] = "dev"
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:3000"])
-    database_url: str = "postgresql+psycopg://postgres:postgres@localhost:5432/talkbridge"
+    database_url: str = LOCAL_DATABASE_URL
     dashboard_api_key: SecretStr = SecretStr("")
     github_webhook_secret: SecretStr = SecretStr("")
     github_app_id: str = ""

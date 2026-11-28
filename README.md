@@ -1,8 +1,8 @@
-# TalkBridge
+# TriageLens
 
 **Distilled AI Code Security Reviewer & Unit Test Bot (QLoRA Fine-Tuned 8B LLM + GitHub App)**
 
-TalkBridge is a developer platform that plugs straight into GitHub Pull Requests, strips noisy diffs down to minimal AST/SAST context, scans them via an isolated multi-agent 8B LLM pipeline, and opens concise inline PR review comments with verified patches and optional unit tests — powered by a compact QLoRA fine-tuned model instead of expensive frontier APIs.
+TriageLens is a developer platform that plugs straight into GitHub Pull Requests, strips noisy diffs down to minimal AST/SAST context, scans them via an isolated multi-agent 8B LLM pipeline, and opens concise inline PR review comments with verified patches and optional unit tests — powered by a compact QLoRA fine-tuned model instead of expensive frontier APIs.
 
 - **ML / GenAI Core:** Knowledge distillation + QLoRA fine-tuning of a compact 8B coding model (`Qwen3-8B` / `Qwen3-Coder` or `Llama-3-8B`) via Unsloth, served with vLLM automatic KV prefix caching, constrained JSON (`guided_json`), and multi-LoRA hot-swapping (`finder-lora` + `verifier-lora`).
 - **Full-Stack App:** GitHub App Webhook integration, FastAPI + bounded asyncio workers, deterministic Tree-sitter + Semgrep Stage 0 pipeline, Docker PostgreSQL telemetry store, and a Next.js/React PR diff-viewer dashboard with a live confidence threshold slider (`0–100`).
@@ -63,7 +63,7 @@ SAST hints are review context, not verified vulnerabilities.
 
 By default, whitespace-only edits are excluded while preserving Python indentation, literal contents,
 and token boundaries. To review style changes, set `ENFORCE_STYLE_DIFF=true` or include
-`<!-- talkbridge: enforce-style -->` in `REVIEW.md` (or fallback `CLAUDE.md`).
+`<!-- triagelens: enforce-style -->` in `REVIEW.md` (or fallback `CLAUDE.md`).
 
 ### Enable Brick 2 reviews
 
@@ -166,7 +166,7 @@ If the host restricts Turbopack's local build port, run all frontend checks in D
 
 ```bash
 # Repository root.
-docker build -f frontend/Dockerfile.check -t talkbridge-frontend-check frontend
+docker build -f frontend/Dockerfile.check -t triagelens-frontend-check frontend
 ```
 
 The backend wheel includes the local Semgrep rules. Build it from this repository checkout.
@@ -202,7 +202,7 @@ We build and verify each layer sequentially. Do not advance to the next brick un
 
 Do not rely on a single noisy vulnerability CSV. Combine paired security-fix datasets with real GitHub PR review datasets so the model learns both what real vulnerabilities look like and how concise inline PR comments read.
 
-| Dataset | Repo / Source (Hugging Face) | What's Inside | Role in TalkBridge |
+| Dataset | Repo / Source (Hugging Face) | What's Inside | Role in TriageLens |
 | :--- | :--- | :--- | :--- |
 | **CVEfixes** | `hitoshura25/cvefixes` / `rufimelo/cvefixes-cwe` | ~12,987 real vulnerability-fix records across 11,726 CVEs, mapped to CWEs with commit diffs across multiple languages | Primary training data for `vulnerable diff → CWE + fix` pairs |
 | **Code Security Vulnerability Dataset** | `ayshajavd/code-security-vulnerability-dataset` | Covers 16 languages with `code`, `code_fixed`, `cwe_id`, `owasp` category, and `is_vulnerable` flags | Multi-language OWASP training (Python, JS/TS, Java web apps) |
@@ -215,7 +215,7 @@ Do not rely on a single noisy vulnerability CSV. Combine paired security-fix dat
 
 ## 2. 4-Stage Isolated Multi-Agent Architecture
 
-Instead of feeding a raw git diff into a single prompt (which causes high noise), TalkBridge adopts a strict 4-stage isolated multi-agent pipeline:
+Instead of feeding a raw git diff into a single prompt (which causes high noise), TriageLens adopts a strict 4-stage isolated multi-agent pipeline:
 
 ```text
 GitHub PR Webhook
@@ -318,3 +318,12 @@ and traces are ignored under `frontend/test-results/`.
 
 Live GPU-dependent gates remain pending. Passing offline replay does not certify the real
 model baseline or live vLLM cache performance. See `BUILD_STATUS.md` for the exact checkpoint.
+
+
+### Workspace activity and rename compatibility
+
+Analytics separates recorded live reviews from accepted webhook usage. The activity calendar groups the past year by UTC day and excludes replay fixtures. Usage refreshes every 30 seconds while visible and when the window regains focus. Each connected installation consumes its own daily allowance; duplicate deliveries, paused projects, and queue-full rejections do not consume it.
+
+TriageLens uses the existing physical PostgreSQL database and Docker volumes. The brand rename does not rename or recreate stored data. New session cookies, theme keys, API headers, and PR markers use the new name; compatibility readers accept earlier sessions, headers, repository style directives, and published-review markers. Existing DATABASE_URL and GitHub App credentials remain valid. Deploy the backend before the frontend so earlier clients remain supported. For rollback, restore the frontend before the backend; no data or schema reversal is needed.
+
+PR messages distinguish completed, skipped, partial, paused, and quota-limited reviews. Notifications and findings remain neutral checks. Reset notices do not imply automatic retries. Frontend action feedback uses a shared, theme-aware Sonner toaster.

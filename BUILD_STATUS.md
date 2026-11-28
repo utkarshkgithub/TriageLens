@@ -45,7 +45,7 @@ Validated on November 27, 2026:
 - Frontend type check and ESLint: passed locally and in Docker.
 - Next.js production build: passed in Docker. The host blocks Turbopack's build port,
   including after escalation; this is an environment constraint.
-- Docker PostgreSQL: healthy and `SELECT current_database()` returned `talkbridge`.
+- Docker PostgreSQL: healthy and `SELECT current_database()` returned `triagelens`.
 
 The installed FastAPI/Starlette test client emits a dependency deprecation warning about
 `httpx`; it does not affect the passing application checks.

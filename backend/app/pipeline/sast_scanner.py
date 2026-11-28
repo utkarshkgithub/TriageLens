@@ -71,7 +71,7 @@ class SastScanner:
             targets = [t for t in targets if PurePosixPath(t).suffix.lower() in supported]
             if not targets:
                 return ScanResult()
-        with tempfile.TemporaryDirectory(prefix="talkbridge-sast-") as directory:
+        with tempfile.TemporaryDirectory(prefix="triagelens-sast-") as directory:
             root = Path(directory)
             for path in targets:
                 if not safe_path(path):

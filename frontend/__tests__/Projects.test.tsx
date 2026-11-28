@@ -68,10 +68,10 @@ describe("project configuration", () => {
     render(<WorkspaceActivity mode="analytics" />);
     await screen.findByText("No live reviews in this period");
     expect(screen.queryByText("Review health")).not.toBeInTheDocument();
-    fireEvent.change(
-      screen.getByRole("combobox", { name: "Activity period" }),
-      { target: { value: "7" } },
-    );
+    fireEvent.click(screen.getByRole("combobox", { name: "Activity period" }));
+    const option = await screen.findByRole("option", { name: "Last 7 days" });
+    fireEvent.pointerDown(option, { pointerType: "mouse" });
+    fireEvent.click(option);
     await waitFor(() =>
       expect(fetch).toHaveBeenCalledWith(
         "/api/backend/activity?days=7",
@@ -102,6 +102,6 @@ describe("project configuration", () => {
     ).toBeInTheDocument();
     expect(
       screen.getByRole("progressbar", { name: "Daily usage for acme" }),
-    ).toHaveAttribute("value", "8");
+    ).toHaveAttribute("aria-valuenow", "8");
   });
 });

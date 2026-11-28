@@ -1,5 +1,6 @@
 import asyncio
 import hmac
+import logging
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import AsyncExitStack, asynccontextmanager
 
@@ -9,9 +10,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import RequestResponseEndpoint
 
+from app.compat import dashboard_header
 from app.config import Settings, get_settings
 from app.github.client import GitHubFetcher
-from app.schemas import PRSource, ReviewBundle, ReviewResult
+from app.schemas import PRSource, ReviewBundle, ReviewNotice, ReviewResult
 from app.storage.api import router as storage_router
 from app.storage.db import ReviewStore
 from app.storage.replay import FIXTURE_IDS, load_fixture
@@ -46,22 +48,39 @@ def create_app(settings: Settings | None = None, worker: ReviewWorker | None = N
                     },
                 )
             )
+            from app.github.pr_publisher import PRPublisher
+
+            github = GitHubFetcher(settings, client)
+            publisher = PRPublisher(github, enabled=settings.github_publish_enabled)
+
+            async def notify_review_notice(notice: ReviewNotice) -> None:
+                try:
+                    await publisher.publish_notice(notice)
+                except Exception:
+                    logging.getLogger(__name__).error(
+                        "Could not publish review status for delivery %s",
+                        notice.context.delivery_id,
+                    )
+
+            app.state.notify_review_notice = (
+                notify_review_notice
+                if settings.github_publish_enabled and not settings.demo_replay_mode
+                else None
+            )
             if worker is None:
                 from app.pipeline.stage0 import Stage0
 
-                github = GitHubFetcher(settings, client)
                 stage0 = Stage0(settings)
                 processor: Callable[[PRSource], Awaitable[ReviewBundle | ReviewResult]] = stage0.run
                 llm_http = await stack.enter_async_context(httpx.AsyncClient())
                 if settings.review_enabled and not settings.demo_replay_mode:
                     from app.agents.orchestrator import ReviewOrchestrator
-                    from app.github.pr_publisher import PRPublisher
                     from app.llm.vllm_client import VLLMClient
 
                     orchestrator = ReviewOrchestrator(
                         stage0,
                         VLLMClient(settings, llm_http),
-                        PRPublisher(github, enabled=settings.github_publish_enabled),
+                        publisher,
                     )
                     processor = orchestrator.run
                 app.state.worker = ReviewWorker(
@@ -83,7 +102,7 @@ def create_app(settings: Settings | None = None, worker: ReviewWorker | None = N
             finally:
                 await app.state.worker.close()
 
-    app = FastAPI(title="TalkBridge API", lifespan=lifespan)
+    app = FastAPI(title="TriageLens API", lifespan=lifespan)
     app.state.settings = settings
     app.state.deliveries = DeliveryCache(
         settings.delivery_ttl_seconds, settings.delivery_cache_size
@@ -97,17 +116,18 @@ def create_app(settings: Settings | None = None, worker: ReviewWorker | None = N
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
     @app.middleware("http")
     async def protect_dashboard(request: Request, call_next: RequestResponseEndpoint) -> Response:
         key = settings.dashboard_api_key.get_secret_value()
         if request.url.path.startswith("/api/"):
             if key and not hmac.compare_digest(
-                request.headers.get("X-TalkBridge-Key", "").encode(), key.encode()
+                dashboard_header(request.headers, "Key").encode(), key.encode()
             ):
                 return JSONResponse({"detail": "Authentication required"}, status_code=401)
             if (
                 settings.multi_tenant_enabled
-                and not (request.headers.get("X-TalkBridge-User") or "").strip()
+                and not dashboard_header(request.headers, "User").strip()
             ):
                 return JSONResponse({"detail": "User identity required"}, status_code=401)
         return await call_next(request)

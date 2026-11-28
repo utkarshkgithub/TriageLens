@@ -114,7 +114,7 @@ export function Landing() {
       </main>
       <footer className="marketing-footer marketing-footer-grid">
         <div className="footer-columns">
-          <nav aria-label="Explore TalkBridge">
+          <nav aria-label="Explore TriageLens">
             <span className="pixel-eyebrow">EXPLORE</span>
             <a href="#how-it-works">How it works</a>
             <a href="#review-preview">Review examples</a>
@@ -137,7 +137,7 @@ export function Landing() {
           <div className="footer-brand-note">
             <Link href="/" className="saas-brand">
               <PixelMark />
-              <span>TalkBridge</span>
+              <span>TriageLens</span>
             </Link>
             <p>
               Evidence first.
@@ -152,7 +152,7 @@ export function Landing() {
             <span className="pixel-eyebrow">APPEARANCE</span>
             <ThemeToggle />
           </div>
-          <span className="footer-copyright">© TalkBridge</span>
+          <span className="footer-copyright">© TriageLens</span>
         </div>
         <div className="footer-color-bands" aria-hidden="true">
           <span />

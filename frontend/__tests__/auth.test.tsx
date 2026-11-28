@@ -8,6 +8,7 @@ import {
   expect,
   vi,
 } from "vitest";
+import { LOCAL_DATABASE_URL, legacyNamespace } from "@/lib/legacy";
 import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { NextRequest } from "next/server";
@@ -38,7 +39,7 @@ let backendProxy: typeof import("@/app/api/backend/[...path]/route");
 const baseDatabaseUrl = (
   process.env.TEST_DATABASE_URL ||
   process.env.DATABASE_URL ||
-  "postgresql://postgres:postgres@localhost:5432/talkbridge"
+  LOCAL_DATABASE_URL
 ).replace(/^postgresql\+psycopg:\/\//, "postgresql://");
 const testSchema = `tb_auth_test_${randomUUID().replaceAll("-", "")}`;
 
@@ -80,6 +81,17 @@ const params = (...action: string[]) => ({
 });
 
 describe("authentication boundaries", () => {
+  it("preserves legacy sessions and clears both cookie names on logout", async () => {
+    await auth.createSession({ id: "legacy-user", name: "Existing user", email: "existing@example.com", provider: "github" });
+    const token = jar.get(auth.SESSION_COOKIE)!;
+    jar.delete(auth.SESSION_COOKIE);
+    jar.set(`${legacyNamespace}_session`, token);
+    expect((await auth.getUser())?.id).toBe("legacy-user");
+    await auth.logout();
+    expect(await auth.getUser()).toBeNull();
+    expect(jar.get(`${legacyNamespace}_session`)).toBe("");
+  });
+
   it("rejects cross-origin sign-in requests before creating a session", async () => {
     const response = await routes.POST(
       new NextRequest("http://127.0.0.1:3000/api/auth/demo", {
@@ -94,7 +106,7 @@ describe("authentication boundaries", () => {
 
   it("rejects incorrect credentials and disables test login in production", async () => {
     const form = new FormData();
-    form.set("email", "demo@talkbridge.local");
+    form.set("email", "demo@triagelens.local");
     form.set("password", "wrong");
     const response = await routes.POST(
       new NextRequest("http://127.0.0.1:3000/api/auth/demo", {
@@ -152,14 +164,14 @@ describe("authentication boundaries", () => {
     vi.stubEnv("GITHUB_CLIENT_SECRET", "test-secret");
     const url = new URL(await oauth.startOAuth("github", "login"));
     const state = url.searchParams.get("state")!;
-    const browser = jar.get("talkbridge_oauth")!;
+    const browser = jar.get("triagelens_oauth")!;
     expect(url.searchParams.get("code_challenge_method")).toBe("S256");
     expect(url.searchParams.get("scope")).not.toContain("repo");
-    jar.set("talkbridge_oauth", "wrong-browser");
+    jar.set("triagelens_oauth", "wrong-browser");
     await expect(oauth.finishOAuth("github", state, "code")).rejects.toThrow(
       "expired",
     );
-    jar.set("talkbridge_oauth", browser);
+    jar.set("triagelens_oauth", browser);
     const fetch = vi
       .fn()
       .mockResolvedValueOnce({
@@ -175,7 +187,7 @@ describe("authentication boundaries", () => {
       "/dashboard",
     );
     expect((await auth.getUser())?.id).toBe("github:123");
-    jar.set("talkbridge_oauth", browser);
+    jar.set("triagelens_oauth", browser);
     await expect(oauth.finishOAuth("github", state, "code")).rejects.toThrow(
       "expired",
     );
@@ -293,8 +305,8 @@ describe("authentication boundaries", () => {
     delete process.env.AUTH_URL;
     try {
       const form = new FormData();
-      form.set("email", "demo@talkbridge.local");
-      form.set("password", "TalkBridgeDemo!2026");
+      form.set("email", "demo@triagelens.local");
+      form.set("password", "TriageLensDemo!2026");
       const response = await routes.POST(
         new NextRequest("http://localhost:3000/api/auth/demo", {
           method: "POST",
@@ -488,7 +500,7 @@ describe("authentication boundaries", () => {
     expect(row.status).toBe("pending");
   });
 
-  it("forwards X-TalkBridge-User from the backend proxy and blocks deleted demo routes", async () => {
+  it("forwards X-TriageLens-User from the backend proxy and blocks deleted demo routes", async () => {
     await auth.createSession({
       id: "github:42",
       name: "Dev",
@@ -512,8 +524,8 @@ describe("authentication boundaries", () => {
       { params: Promise.resolve({ path: ["reviews"] }) },
     );
     expect(res.status).toBe(200);
-    expect(seenHeaders["X-TalkBridge-User"]).toBe("github:42");
-    expect(seenHeaders["X-TalkBridge-Key"]).toBe("proxy-secret-key-32-chars-minimum");
+    expect(seenHeaders["X-TriageLens-User"]).toBe("github:42");
+    expect(seenHeaders["X-TriageLens-Key"]).toBe("proxy-secret-key-32-chars-minimum");
 
     const blocked = await backendProxy.GET(
       new NextRequest("http://127.0.0.1:3000/api/backend/demo/replay/auth_sqli_pr"),

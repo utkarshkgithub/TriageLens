@@ -93,3 +93,10 @@ export type Activity = {
   pre_existing: number;
   categories: Record<string, number>;
 };
+
+export type ActivityDay = { date: string; reviews: number };
+export type WorkspaceSnapshot = {
+  installations: import("./auth/store").GitHubInstallation[];
+  projects?: { name: string }[];
+  usage_reset_at?: string;
+};

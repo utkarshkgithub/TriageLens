@@ -8,6 +8,7 @@ from uuid import uuid4
 
 import psycopg
 import pytest
+from app.compat import LOCAL_DATABASE_URL
 from app.config import Settings
 from app.main import create_app
 from app.storage.replay import load_fixture
@@ -19,7 +20,7 @@ from pydantic import SecretStr
 @pytest.fixture
 def database_url():
     base = os.environ.get(
-        "TEST_DATABASE_URL", "postgresql://postgres:postgres@localhost:5432/talkbridge"
+        "TEST_DATABASE_URL", LOCAL_DATABASE_URL
     )
     name = "tb_mt_" + uuid4().hex
     with psycopg.connect(base, autocommit=True) as connection:
@@ -182,10 +183,10 @@ def test_tenant_isolation_scopes_reviews_and_telemetry(database_url):
         client.portal.call(client.app.state.store.save, r1, "base_8b", "rev-alice")
         client.portal.call(client.app.state.store.save, r2, "base_8b", "rev-bob")
 
-        assert client.get("/api/reviews", headers={"X-TalkBridge-Key": "k" * 32}).status_code == 401
+        assert client.get("/api/reviews", headers={"X-TriageLens-Key": "k" * 32}).status_code == 401
 
-        h_alice = {"X-TalkBridge-Key": "k" * 32, "X-TalkBridge-User": "github:1"}
-        h_bob = {"X-TalkBridge-Key": "k" * 32, "X-TalkBridge-User": "github:2"}
+        h_alice = {"X-TriageLens-Key": "k" * 32, "X-TriageLens-User": "github:1"}
+        h_bob = {"X-TriageLens-Key": "k" * 32, "X-TriageLens-User": "github:2"}
 
         alice_list = client.get("/api/reviews", headers=h_alice).json()
         assert alice_list["total"] == 1
@@ -217,6 +218,11 @@ def test_tenant_isolation_scopes_reviews_and_telemetry(database_url):
             )
         activity = client.get("/api/activity?days=90", headers=h_alice).json()
         assert len(activity) == 102
+        calendar = client.get("/api/activity/calendar", headers=h_alice).json()
+        assert sum(day["reviews"] for day in calendar) == 103
+        assert sum(day["reviews"] for day in client.get("/api/activity/calendar", headers=h_bob).json()) == 1
+        assert client.get("/api/activity/calendar?repo=missing/repo", headers=h_alice).json() == []
+        assert client.get("/api/activity/calendar").status_code == 401
         assert not {"rev-bob", "replay-only", "old-live"} & {
             item["id"] for item in activity
         }
@@ -230,3 +236,37 @@ def test_tenant_isolation_scopes_reviews_and_telemetry(database_url):
             client.post("/api/demo/replay/auth_sqli_pr", headers=h_alice).status_code == 403
         )
         assert client.post("/api/reviews/run/auth_sqli_pr", headers=h_alice).status_code == 403
+
+
+def test_single_workspace_usage_tracks_acceptance_refunds_and_daily_reset(database_url):
+    import asyncio
+
+    worker = Mock()
+    worker.start = AsyncMock()
+    worker.close = AsyncMock()
+    settings = Settings(_env_file=None, storage_enabled=True, multi_tenant_enabled=False,
+                        database_url=database_url, github_webhook_secret=SecretStr("secret"))
+    with TestClient(create_app(settings, worker)) as client:
+        notifier = AsyncMock()
+        client.app.state.notify_review_notice = notifier
+        with psycopg.connect(database_url, autocommit=True) as conn:
+            conn.execute("INSERT INTO github_installations (installation_id, status, daily_limit, daily_count, usage_date) VALUES (777, 'active', 2, 99, CURRENT_DATE - 1)")
+        body, headers = _signed(_pr_payload(777), "pull_request")
+        assert client.post("/webhooks/github", content=body, headers=headers).status_code == 202
+        assert client.post("/webhooks/github", content=body, headers=headers).json()["status"] == "duplicate_ignored"
+        worker.enqueue.side_effect = asyncio.QueueFull()
+        body, headers = _signed(_pr_payload(777), "pull_request")
+        assert client.post("/webhooks/github", content=body, headers=headers).status_code == 503
+        worker.enqueue.side_effect = None
+        assert client.post("/webhooks/github", content=body, headers=headers).status_code == 202
+        body, headers = _signed(_pr_payload(777), "pull_request")
+        assert client.post("/webhooks/github", content=body, headers=headers).status_code == 429
+        notice = notifier.await_args.args[0]
+        assert notice.status == "limit_reached" and notice.quota.used == notice.quota.limit == 2
+        assert notice.quota.resets_at.tzinfo is not None
+        with psycopg.connect(database_url, autocommit=True) as conn:
+            assert conn.execute("SELECT daily_count FROM github_installations WHERE installation_id=777").fetchone()[0] == 2
+            conn.execute("UPDATE github_installations SET usage_date=CURRENT_DATE-1")
+        assert client.post("/webhooks/github", content=body, headers=headers).status_code == 202
+        with psycopg.connect(database_url, autocommit=True) as conn:
+            assert conn.execute("SELECT daily_count FROM github_installations WHERE installation_id=777").fetchone()[0] == 1

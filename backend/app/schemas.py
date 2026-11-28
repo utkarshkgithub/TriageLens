@@ -1,6 +1,6 @@
 """Shared, validated contracts for the review pipeline."""
 
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Annotated, Literal, Self
 
@@ -27,6 +27,18 @@ class PRContext(Contract):
     pr_title: str = ""
     pr_author: str = ""
     installation_id: int | None = Field(default=None, ge=1)
+
+
+class ReviewQuota(Contract):
+    used: int = Field(ge=0)
+    limit: int = Field(ge=1)
+    resets_at: datetime
+
+
+class ReviewNotice(Contract):
+    context: PRContext
+    status: Literal["limit_reached", "paused"]
+    quota: ReviewQuota | None = None
 
 
 class DepthMode(StrEnum):
@@ -268,3 +280,8 @@ class ReviewActivity(Contract):
     nit: int
     pre_existing: int
     categories: dict[str, int]
+
+
+class ActivityDay(Contract):
+    date: date
+    reviews: int = Field(ge=0)

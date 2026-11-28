@@ -17,7 +17,7 @@ test("public content and metadata work without JavaScript for crawlers", async (
     const response = await page.goto("/");
     expect(response!.status()).toBe(200);
     await expect(page).toHaveTitle(
-      "TalkBridge | Evidence-backed AI code reviews",
+      "TriageLens | Evidence-backed AI code reviews",
     );
     await expect(
       page.getByRole("heading", { name: "Find the bugs. Keep the signal." }),

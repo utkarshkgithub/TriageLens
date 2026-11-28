@@ -1,4 +1,5 @@
 "use client";
+import { toast } from "sonner";
 import { SiGithub, SiGitlab, SiBitbucket } from "react-icons/si";
 import { useEffect, useState } from "react";
 import {
@@ -26,7 +27,7 @@ const definitions = [
     description:
       "Connect your GitHub account to link your GitHub App installations.",
     permissions:
-      "Profile access and verification for repositories where the TalkBridge GitHub App is installed.",
+      "Profile access and verification for repositories where the TriageLens GitHub App is installed.",
   },
   {
     id: "gitlab",
@@ -49,13 +50,18 @@ export function Connections({
   appSlug = "",
   providers,
   message,
+  messageType = "info",
 }: {
   initial: Connection[];
   initialInstallations?: GitHubInstallation[];
   appSlug?: string;
   providers: Record<string, boolean>;
   message?: string;
+  messageType?: "success" | "error" | "info";
 }) {
+  useEffect(() => {
+    if (message) toast[messageType](message, { id: "connection-result" });
+  }, [message, messageType]);
   const [items, setItems] = useState(initial);
   const [installations, setInstallations] =
     useState<GitHubInstallation[]>(initialInstallations);
@@ -104,13 +110,16 @@ export function Connections({
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
       setItems(data.connections);
+      toast.success("Account disconnected");
       if (provider === "github") setInstallations([]);
       if (selected === provider) {
         setRepos([]);
         setLoading(false);
       }
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not disconnect.");
+      const message = e instanceof Error ? e.message : "Could not disconnect.";
+      setError(message);
+      toast.error("Could not disconnect account", { description: message });
     } finally {
       setBusy("");
     }
@@ -125,17 +134,19 @@ export function Connections({
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
       setInstallations(data.items);
+      toast.success("GitHub installations synced");
       if (selected === "github") {
         setLoading(true);
         setRepos([]);
         setRevision((n) => n + 1);
       }
     } catch (e) {
-      setError(
+      const message =
         e instanceof Error
           ? e.message
-          : "Could not sync GitHub App installations.",
-      );
+          : "Could not sync GitHub App installations.";
+      setError(message);
+      toast.error("Could not sync installations", { description: message });
     } finally {
       setSyncingInstalls(false);
     }
@@ -152,15 +163,17 @@ export function Connections({
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
       setInstallations(data.items);
+      toast.success("Installation unlinked");
       if (selected === "github") {
         setLoading(true);
         setRepos([]);
         setRevision((n) => n + 1);
       }
     } catch (e) {
-      setError(
-        e instanceof Error ? e.message : "Could not unlink installation.",
-      );
+      const message =
+        e instanceof Error ? e.message : "Could not unlink installation.";
+      setError(message);
+      toast.error("Could not unlink installation", { description: message });
     } finally {
       setBusy("");
     }
@@ -284,14 +297,19 @@ export function Connections({
               {installations.map((inst) => (
                 <div className="repository-item" key={inst.installation_id}>
                   <SiGithub size={16} />
-                  <strong>{inst.account_login || `#${inst.installation_id}`}</strong>
+                  <strong>
+                    {inst.account_login || `#${inst.installation_id}`}
+                  </strong>
                   <Badge variant="outline">{inst.account_type}</Badge>
                   <Badge variant="outline">{inst.status}</Badge>
                   <Badge variant="outline">
                     {inst.daily_count}/{inst.daily_limit} today
                   </Badge>
                   <a
-                    className={buttonVariants({ variant: "outline", size: "sm" })}
+                    className={buttonVariants({
+                      variant: "outline",
+                      size: "sm",
+                    })}
                     href={
                       inst.account_type === "Organization" && inst.account_login
                         ? `https://github.com/organizations/${encodeURIComponent(inst.account_login)}/settings/installations/${inst.installation_id}`
@@ -319,8 +337,8 @@ export function Connections({
               <h3>No GitHub App installations linked</h3>
               <p>
                 Connect GitHub above, install the GitHub App on your
-                repositories, and click Sync from GitHub to enable automated
-                PR reviews.
+                repositories, and click Sync from GitHub to enable automated PR
+                reviews.
               </p>
             </div>
           )}
@@ -423,7 +441,7 @@ export function Connections({
                   : selected === "github" &&
                       !installations.some((i) => i.status === "active")
                     ? "Install the GitHub App on your chosen repositories above, then click Sync from GitHub."
-                    : "Check the permissions granted to TalkBridge in your provider settings."}
+                    : "Check the permissions granted to TriageLens in your provider settings."}
               </p>
             </div>
           )}
@@ -432,7 +450,7 @@ export function Connections({
           <LockKeyhole size={16} />
           <p>
             Tokens are encrypted on the server. Disconnecting removes
-            TalkBridge’s stored credentials. Revoke the app in your provider’s
+            TriageLens’s stored credentials. Revoke the app in your provider’s
             settings to remove the authorization there.
           </p>
         </div>

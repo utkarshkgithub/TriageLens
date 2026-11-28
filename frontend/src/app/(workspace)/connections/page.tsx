@@ -33,6 +33,7 @@ async function Content({ searchParams }: PageProps<"/connections">) {
       appSlug={process.env.GITHUB_APP_SLUG || "triagelenspr"}
       providers={availableProviders()}
       message={message}
+      messageType={typeof query.error === "string" ? "error" : "success"}
     />
   );
 }

@@ -65,7 +65,7 @@ def test_style_rules_keep_formatting_changes() -> None:
     source.files = {"a.py": "x=1\n"}
     pipeline = Stage0(Settings(_env_file=None))
     assert not pipeline.assemble(source).hunks
-    source.review_rules = "<!-- talkbridge: enforce-style -->"
+    source.review_rules = "<!-- triagelens: enforce-style -->"
     from unittest.mock import patch
 
     from app.pipeline.sast_scanner import ScanResult

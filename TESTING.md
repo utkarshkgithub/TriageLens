@@ -1,6 +1,6 @@
 # TESTING.md — Step-by-Step & Brick-by-Brick Verification Suite
 
-Every small step and every brick in TalkBridge has deterministic verification criteria. **Do not advance to the next brick until the current brick's Exit Gate passes completely.**
+Every small step and every brick in TriageLens has deterministic verification criteria. **Do not advance to the next brick until the current brick's Exit Gate passes completely.**
 
 ---
 
