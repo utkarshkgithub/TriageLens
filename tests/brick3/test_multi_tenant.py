@@ -2,7 +2,7 @@ import hashlib
 import hmac
 import json
 import os
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock, Mock, patch
 from urllib.parse import urlencode
 from uuid import uuid4
 
@@ -87,8 +87,31 @@ def test_webhook_requires_claimed_installation_enforces_quota_and_lifecycle(data
                 "INSERT INTO user_installations (user_id, installation_id) VALUES ('github:1', 777)"
             )
 
+        with psycopg.connect(database_url, autocommit=True) as conn:
+            conn.execute(
+                "INSERT INTO project_settings (installation_id, repo_full_name, automatic_reviews) "
+                "VALUES (777, 'acme/demo', false)"
+            )
+        body, headers = _signed(_pr_payload(777), "pull_request")
+        paused = client.post("/webhooks/github", content=body, headers=headers)
+        assert paused.json()["reason"] == "reviews_paused"
+        worker.enqueue.assert_not_called()
+        with psycopg.connect(database_url, autocommit=True) as conn:
+            assert (
+                conn.execute(
+                    "SELECT daily_count FROM github_installations WHERE installation_id=777"
+                ).fetchone()[0]
+                == 0
+            )
+            conn.execute("UPDATE project_settings SET automatic_reviews=true")
+
         delivery = str(uuid4())
         body, headers = _signed(_pr_payload(777), "pull_request", delivery=delivery)
+        with patch.object(
+            client.app.state.store, "automatic_reviews_enabled",
+            new=AsyncMock(side_effect=RuntimeError("storage unavailable")),
+        ), pytest.raises(RuntimeError, match="storage unavailable"):
+            client.post("/webhooks/github", content=body, headers=headers)
         assert client.post("/webhooks/github", content=body, headers=headers).status_code == 202
         assert (
             client.post("/webhooks/github", content=body, headers=headers).json()["status"]
@@ -170,6 +193,33 @@ def test_tenant_isolation_scopes_reviews_and_telemetry(database_url):
         assert client.get("/api/reviews/rev-alice", headers=h_alice).status_code == 200
         assert client.get("/api/reviews/rev-bob", headers=h_alice).status_code == 404
         assert client.get("/api/telemetry/summary", headers=h_alice).json()["reviews"] == 1
+
+        alice_activity = client.get("/api/activity?days=30", headers=h_alice)
+        assert alice_activity.status_code == 200
+        assert [item["id"] for item in alice_activity.json()] == ["rev-alice"]
+        assert alice_activity.json()[0]["candidates"] == len(r1.findings)
+        assert "hunks" not in alice_activity.text
+        assert client.get("/api/activity?days=91", headers=h_alice).status_code == 422
+        with psycopg.connect(database_url, autocommit=True) as conn:
+            conn.execute(
+                "INSERT INTO reviews (id, model_profile, result, installation_id) "
+                "SELECT 'copy-' || n, 'base_8b', result, installation_id "
+                "FROM reviews CROSS JOIN generate_series(1, 101) n WHERE id='rev-alice'"
+            )
+            conn.execute(
+                "INSERT INTO reviews (id, model_profile, result, installation_id) "
+                "SELECT 'replay-only', 'replay', result, installation_id FROM reviews WHERE id='rev-alice'"
+            )
+            conn.execute(
+                "INSERT INTO reviews (id, model_profile, result, installation_id, created_at) "
+                "SELECT 'old-live', 'base_8b', result, installation_id, now() - interval '91 days' "
+                "FROM reviews WHERE id='rev-alice'"
+            )
+        activity = client.get("/api/activity?days=90", headers=h_alice).json()
+        assert len(activity) == 102
+        assert not {"rev-bob", "replay-only", "old-live"} & {
+            item["id"] for item in activity
+        }
 
         bob_list = client.get("/api/reviews", headers=h_bob).json()
         assert bob_list["total"] == 1

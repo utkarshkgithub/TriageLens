@@ -147,7 +147,7 @@ it("does not present incomplete reviews as clean or perfect health", async () =>
   );
   render(<Dashboard />);
   expect(await screen.findByText("Partial review")).toBeInTheDocument();
-  expect(screen.getByText("N/A")).toBeInTheDocument();
+  expect(screen.queryByText("Review health")).not.toBeInTheDocument();
   expect(
     screen.queryByText("No high-confidence findings"),
   ).not.toBeInTheDocument();
@@ -225,7 +225,7 @@ it("renders Add project only in overview and syncs installed repositories", asyn
   expect(
     await screen.findByRole("heading", { name: "Add project" }),
   ).toBeInTheDocument();
-  expect(await screen.findByText("alice/app")).toBeInTheDocument();
+  expect(await screen.findByRole("link", { name: /alice\/app/ })).toHaveAttribute("href", "/projects/alice/app");
   expect(
     screen.getByRole("link", { name: /Add repository/i }),
   ).toHaveAttribute(

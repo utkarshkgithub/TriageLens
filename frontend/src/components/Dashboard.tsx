@@ -61,7 +61,9 @@ export function Dashboard({
     const controller = new AbortController();
     Promise.all([
       reviewId ? Promise.resolve(null) : api.reviews(controller.signal),
-      reviewId ? Promise.resolve(null) : api.telemetry(controller.signal),
+      reviewId || section !== "insights"
+        ? Promise.resolve(null)
+        : api.telemetry(controller.signal),
       reviewId
         ? api.review(reviewId, controller.signal)
         : Promise.resolve(null),
@@ -86,7 +88,7 @@ export function Dashboard({
         if (!controller.signal.aborted) setLoading(false);
       });
     return () => controller.abort();
-  }, [reviewId, revision]);
+  }, [reviewId, revision, section]);
 
   async function loadMore() {
     setLoadingMore(true);
@@ -170,10 +172,12 @@ export function Dashboard({
               </div>
               <span className="workspace-badge">
                 <Shield size={14} />
-                Protected workspace
+                PR review workspace
               </span>
             </div>
-            <RepoHealthCard reviews={reviews} telemetry={telemetry} />
+            {section === "insights" && (
+              <RepoHealthCard reviews={reviews} telemetry={telemetry} />
+            )}
             {section === "overview" && addProject && (
               <AddProject {...addProject} />
             )}
@@ -369,7 +373,7 @@ export function Dashboard({
                 </section>
               </>
             )}
-            {section !== "reviews" && (
+            {section === "insights" && (
               <TelemetryCharts telemetry={telemetry} reviews={reviews} />
             )}
           </>

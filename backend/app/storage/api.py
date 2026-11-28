@@ -10,7 +10,7 @@ from app.agents.dedupe_rank import label_for
 from app.agents.orchestrator import ReviewOrchestrator
 from app.llm.vllm_client import VLLMClient
 from app.pipeline.stage0 import Stage0
-from app.schemas import ReviewList, ReviewTelemetry, StoredReview, TelemetrySummary
+from app.schemas import ReviewActivity, ReviewList, ReviewTelemetry, StoredReview, TelemetrySummary
 from app.storage.db import ReviewStore
 from app.storage.replay import load_fixture
 
@@ -147,3 +147,40 @@ async def telemetry_summary(request: Request) -> TelemetrySummary:
         estimated_cost_usd=sum(t.estimated_cost_usd for t in telemetries),
         model_profiles=sorted({str(row["model_profile"]) for row in rows}),
     )
+
+
+@router.get("/activity", response_model=list[ReviewActivity])
+async def review_activity(
+    request: Request, days: int = Query(30, ge=1, le=90)
+) -> list[ReviewActivity]:
+    rows = await store_for(request).activity(days, tenant_user(request))
+    items = []
+    for row in rows:
+        findings = row["findings"]
+        retained = [f for f in findings if f["tier"] != "discarded"]
+        categories: dict[str, int] = {}
+        for finding in retained:
+            category = finding["category"]
+            categories[category] = categories.get(category, 0) + 1
+        items.append(
+            ReviewActivity(
+                id=row["id"],
+                created_at=row["created_at"],
+                repo=row["context"]["repo_full_name"],
+                pr_number=row["context"]["pr_number"],
+                title=row["context"]["pr_title"],
+                incomplete=bool(
+                    row["warnings"] or row["errors"] or row["sast_status"] != "completed"
+                ),
+                candidates=len(findings),
+                posted=sum(bool(f["posted"]) for f in findings),
+                suppressed=sum(f["tier"] != "post_to_pr" for f in findings),
+                important=sum(
+                    f["severity"] == "important" and not f["pre_existing"] for f in retained
+                ),
+                nit=sum(f["severity"] == "nit" and not f["pre_existing"] for f in retained),
+                pre_existing=sum(bool(f["pre_existing"]) for f in retained),
+                categories=categories,
+            )
+        )
+    return items

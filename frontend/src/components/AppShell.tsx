@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useSelectedLayoutSegment, useRouter } from "next/navigation";
 import {
   LuActivity as Activity,
+  LuShield as Shield,
+  LuSettings as Settings,
   LuBookOpen as BookOpen,
   LuChevronDown as ChevronDown,
   LuGitPullRequest as GitPullRequest,
@@ -27,7 +29,9 @@ import {
 const navigation = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/reviews", label: "All reviews", icon: GitPullRequest },
-  { href: "/insights", label: "Insights", icon: Activity },
+  { href: "/security", label: "Security", icon: Shield },
+  { href: "/analytics", label: "Analytics & usage", icon: Activity },
+  { href: "/settings", label: "Settings", icon: Settings },
   { href: "/workflow", label: "Pipeline", icon: Workflow },
   { href: "/connections", label: "Connections", icon: Link2 },
 ];
@@ -213,7 +217,11 @@ function WorkspaceShell({
             </Button>
             <span>Workspace</span>
             <span>/</span>
-            <strong>{active?.label || "Dashboard"}</strong>
+            <strong>
+              {segment === "projects"
+                ? "Project"
+                : active?.label || "Dashboard"}
+            </strong>
           </div>
           <div className="shell-actions">
             <ThemeToggle />

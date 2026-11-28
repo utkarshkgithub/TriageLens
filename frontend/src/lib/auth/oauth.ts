@@ -449,39 +449,57 @@ export async function repositories(userId: string, provider: Provider) {
     const activeInstalls = installs.filter((i) => i.status === "active");
     const seen = new Map<
       string,
-      { id: string; name: string; private: boolean }
+      {
+        id: string;
+        name: string;
+        private: boolean;
+        installation_id: number;
+        can_configure: boolean;
+      }
     >();
     for (const inst of activeInstalls) {
-      const response = await fetch(
-        `https://api.github.com/user/installations/${inst.installation_id}/repositories?per_page=100`,
-        {
-          headers: {
-            Authorization: `Bearer ${token.access_token}`,
-            Accept: "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28",
+      for (let page = 1; ; page++) {
+        const response = await fetch(
+          `https://api.github.com/user/installations/${inst.installation_id}/repositories?per_page=100${page > 1 ? `&page=${page}` : ""}`,
+          {
+            headers: {
+              Authorization: `Bearer ${token.access_token}`,
+              Accept: "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2022-11-28",
+            },
+            cache: "no-store",
+            signal: AbortSignal.timeout(15000),
           },
-          cache: "no-store",
-          signal: AbortSignal.timeout(15000),
-        },
-      );
-      if (!response.ok)
-        throw new Error(
-          "Could not load installed repositories. Sync GitHub or reconnect your account.",
         );
-      const data = (await response.json()) as {
-        repositories?: Array<Record<string, unknown>>;
-      };
-      for (const repo of Array.isArray(data.repositories)
-        ? data.repositories
-        : []) {
-        const id = String(repo.id);
-        if (!seen.has(id)) {
-          seen.set(id, {
-            id,
-            name: String(repo.full_name || repo.name),
-            private: Boolean(repo.private),
-          });
+        if (!response.ok)
+          throw new Error(
+            "Could not load installed repositories. Sync GitHub or reconnect your account.",
+          );
+        const data = (await response.json()) as {
+          repositories?: Array<Record<string, unknown>>;
+        };
+        if (!Array.isArray(data.repositories))
+          throw new Error("GitHub returned an invalid repository list.");
+        for (const repo of data.repositories) {
+          const id = String(repo.id);
+          if (!seen.has(id)) {
+            seen.set(id, {
+              id,
+              name: String(repo.full_name || repo.name),
+              private: Boolean(repo.private),
+              installation_id: inst.installation_id,
+              can_configure: Boolean(
+                (
+                  repo.permissions as
+                    { admin?: boolean; maintain?: boolean } | undefined
+                )?.admin ||
+                (repo.permissions as { maintain?: boolean } | undefined)
+                  ?.maintain,
+              ),
+            });
+          }
         }
+        if (data.repositories.length < 100) break;
       }
     }
     return Array.from(seen.values());

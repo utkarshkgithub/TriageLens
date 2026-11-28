@@ -422,12 +422,42 @@ describe("authentication boundaries", () => {
     }));
     vi.stubGlobal("fetch", repoFetch);
     expect(await oauth.repositories("google:u1", "github")).toEqual([
-      { id: "10", name: "u1-gh/selected-app", private: true },
+      { id: "10", name: "u1-gh/selected-app", private: true, installation_id: 777, can_configure: false },
     ]);
     expect(repoFetch).toHaveBeenCalledWith(
       "https://api.github.com/user/installations/777/repositories?per_page=100",
       expect.any(Object),
     );
+
+    const paginated = vi.fn(async (url: string) => ({
+      ok: true,
+      json: async () => ({
+        repositories: url.includes("page=2")
+          ? [
+              {
+                id: 200,
+                full_name: "u1-gh/last",
+                private: false,
+                permissions: { maintain: true },
+              },
+            ]
+          : Array.from({ length: 100 }, (_, id) => ({
+              id,
+              full_name: `u1-gh/project-${id}`,
+              private: true,
+            })),
+      }),
+    }));
+    vi.stubGlobal("fetch", paginated);
+    const allProjects = await oauth.repositories("google:u1", "github");
+    expect(allProjects).toHaveLength(101);
+    expect(allProjects.at(-1)).toMatchObject({
+      name: "u1-gh/last",
+      installation_id: 777,
+      can_configure: true,
+    });
+    expect(paginated).toHaveBeenCalledTimes(2);
+    vi.stubGlobal("fetch", repoFetch);
 
     const updateRedirect = await routes.GET(
       new NextRequest(

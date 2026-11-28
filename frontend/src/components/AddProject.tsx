@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { SiGithub } from "react-icons/si";
 import {
   LuCheck as Check,
+  LuChevronRight as ChevronRight,
   LuExternalLink as ExternalLink,
   LuFolderGit2 as FolderGit2,
   LuPlus as Plus,
@@ -214,20 +216,18 @@ export function AddProject({
       ) : repos.length ? (
         <div className="project-grid">
           {repos.map((repo) => (
-            <a
+            <Link
               key={repo.id}
               className="project-chip"
-              href={`https://github.com/${repo.name}`}
-              target="_blank"
-              rel="noreferrer"
+              href={`/projects/${repo.name.split("/").map(encodeURIComponent).join("/")}`}
             >
               <SiGithub size={14} />
               <strong>{repo.name}</strong>
               <Badge variant="outline">
                 {repo.private ? "Private" : "Public"}
               </Badge>
-              <ExternalLink size={12} className="project-chip-link" />
-            </a>
+              <ChevronRight size={12} className="project-chip-link" />
+            </Link>
           ))}
         </div>
       ) : (

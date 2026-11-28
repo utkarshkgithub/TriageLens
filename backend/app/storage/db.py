@@ -49,6 +49,13 @@ CREATE TABLE IF NOT EXISTS user_installations (
     installation_id bigint NOT NULL REFERENCES github_installations(installation_id) ON DELETE CASCADE,
     PRIMARY KEY (user_id, installation_id)
 );
+CREATE TABLE IF NOT EXISTS project_settings (
+    installation_id bigint NOT NULL REFERENCES github_installations(installation_id) ON DELETE CASCADE,
+    repo_full_name text NOT NULL,
+    automatic_reviews boolean NOT NULL DEFAULT true,
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    PRIMARY KEY (installation_id, repo_full_name)
+);
 CREATE INDEX IF NOT EXISTS reviews_created_at ON reviews(created_at DESC, id);
 CREATE INDEX IF NOT EXISTS reviews_installation_created_at
     ON reviews(installation_id, created_at DESC, id);
@@ -195,6 +202,38 @@ class ReviewStore:
                 ")), '[]'::jsonb) FROM jsonb_array_elements(result->'findings') AS f) AS findings "
                 f"FROM reviews{where}",
                 params,
+            )
+            return list(await cursor.fetchall())
+
+    async def automatic_reviews_enabled(self, installation_id: int, repo: str) -> bool:
+        async with self.pool.connection() as connection:
+            cursor = await connection.execute(
+                "SELECT automatic_reviews FROM project_settings "
+                "WHERE installation_id=%s AND repo_full_name=%s",
+                (installation_id, repo.lower()),
+            )
+            row = await cursor.fetchone()
+        return row["automatic_reviews"] if row else True
+
+    async def activity(self, days: int, tenant_user_id: str | None) -> List[dict[str, Any]]:
+        predicate, params = _tenant_predicate(tenant_user_id)
+        where = "model_profile != 'replay' AND created_at >= now() - (%s * interval '1 day')"
+        if predicate:
+            where += f" AND {predicate}"
+        async with self.pool.connection() as connection:
+            cursor = await connection.execute(
+                "SELECT id, created_at, result->'bundle'->'context' AS context, "
+                "result->'bundle'->'warnings' AS warnings, "
+                "result->'bundle'->>'sast_status' AS sast_status, "
+                "result->'errors' AS errors, "
+                "(SELECT coalesce(jsonb_agg(jsonb_build_object("
+                "'tier', f->'tier', 'posted', f->'posted_to_pr', "
+                "'severity', f->'verification'->'severity', "
+                "'pre_existing', f->'verification'->'pre_existing', "
+                "'category', f->'candidate'->'category'"
+                ")), '[]'::jsonb) FROM jsonb_array_elements(result->'findings') AS f) AS findings "
+                f"FROM reviews WHERE {where} ORDER BY created_at DESC, id",
+                (days, *params),
             )
             return list(await cursor.fetchall())
 

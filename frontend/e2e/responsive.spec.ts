@@ -73,7 +73,9 @@ test("all screens fit phone, tablet, and desktop widths", async ({
     for (const [path, heading] of [
       ["/reviews", "All reviews"],
       ["/reviews/demo-auth_sqli_pr", "Add passwordless session login"],
-      ["/insights", "Pipeline insights"],
+      ["/analytics", "Analytics & usage"],
+      ["/security", "Security"],
+      ["/settings", "Settings"],
       ["/connections", "Connections"],
       ["/workflow", "Review pipeline"],
       ["/unknown-responsive-page", "This branch leads nowhere."],

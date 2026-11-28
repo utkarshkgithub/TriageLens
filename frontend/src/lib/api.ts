@@ -1,4 +1,4 @@
-import type { Review, ReviewList, Telemetry } from "./types";
+import type { Activity, Review, ReviewList, Telemetry } from "./types";
 
 async function request<T>(
   path: string,
@@ -21,6 +21,8 @@ async function request<T>(
   return response.json() as Promise<T>;
 }
 export const api = {
+  activity: (days: number, signal?: AbortSignal) =>
+    request<Activity[]>(`/activity?days=${days}`, "GET", signal),
   reviews: (signal?: AbortSignal, offset = 0) =>
     request<ReviewList>(`/reviews?limit=100&offset=${offset}`, "GET", signal),
   review: (id: string, signal?: AbortSignal) =>

@@ -77,3 +77,19 @@ export type Telemetry = {
   estimated_cost_usd: number;
   model_profiles: string[];
 };
+
+export type Activity = {
+  id: string;
+  created_at: string;
+  repo: string;
+  pr_number: number;
+  title: string;
+  incomplete: boolean;
+  candidates: number;
+  posted: number;
+  suppressed: number;
+  important: number;
+  nit: number;
+  pre_existing: number;
+  categories: Record<string, number>;
+};

@@ -252,3 +252,19 @@ class TelemetrySummary(Contract):
     cache_hit_ratio: float | None
     estimated_cost_usd: float
     model_profiles: list[str]
+
+
+class ReviewActivity(Contract):
+    id: str
+    created_at: datetime
+    repo: str
+    pr_number: int
+    title: str
+    incomplete: bool
+    candidates: int
+    posted: int
+    suppressed: int
+    important: int
+    nit: int
+    pre_existing: int
+    categories: dict[str, int]

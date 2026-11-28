@@ -12,7 +12,7 @@ async function proxy(
   const route = path.join("/");
   const allowed =
     request.method === "GET" &&
-    /^(reviews(?:\/[A-Za-z0-9_-]+)?|telemetry\/summary)$/.test(route);
+    /^(reviews(?:\/[A-Za-z0-9_-]+)?|activity|telemetry\/summary)$/.test(route);
   if (!allowed)
     return Response.json({ detail: "Route not found" }, { status: 404 });
   const base = (process.env.BACKEND_URL || "http://127.0.0.1:8000").replace(
@@ -20,7 +20,7 @@ async function proxy(
     "",
   );
   const target = new URL(`${base}/api/${route}`);
-  for (const key of ["limit", "offset"]) {
+  for (const key of ["limit", "offset", "days"]) {
     const value = request.nextUrl.searchParams.get(key);
     if (value !== null) target.searchParams.set(key, value);
   }

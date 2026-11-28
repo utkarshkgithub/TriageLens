@@ -44,6 +44,13 @@ export async function db() {
             usage_date DATE NOT NULL DEFAULT CURRENT_DATE,
             updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
           );
+          CREATE TABLE IF NOT EXISTS project_settings (
+              installation_id bigint NOT NULL REFERENCES github_installations(installation_id) ON DELETE CASCADE,
+              repo_full_name text NOT NULL,
+              automatic_reviews boolean NOT NULL DEFAULT true,
+              updated_at timestamptz NOT NULL DEFAULT now(),
+              PRIMARY KEY (installation_id, repo_full_name)
+          );
           CREATE TABLE IF NOT EXISTS user_installations (
             user_id TEXT NOT NULL,
             installation_id BIGINT NOT NULL REFERENCES github_installations(installation_id) ON DELETE CASCADE,

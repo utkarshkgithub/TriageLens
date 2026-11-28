@@ -110,12 +110,12 @@ test("offline replay, keyboard confidence, patches and responsive navigation", a
   });
   if (testInfo.project.name === "mobile")
     await page.getByRole("button", { name: "Open navigation" }).click();
-  await page.getByRole("link", { name: "Insights", exact: true }).click();
+  await page.getByRole("link", { name: "Analytics & usage", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Pipeline insights" }),
+    page.getByRole("heading", { name: "Analytics & usage" }),
   ).toBeVisible();
   await expect(
-    page.getByRole("main").getByLabel("Stage latency chart"),
+    page.getByRole("tab", { name: "Usage & limits" }),
   ).toBeVisible();
   await page.screenshot({
     path: testInfo.outputPath("insights.png"),

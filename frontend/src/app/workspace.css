@@ -5295,3 +5295,260 @@ kbd {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+/* Workspace activity and project configuration use the existing theme tokens. */
+.inline-icon {
+  display: inline-block;
+  vertical-align: -3px;
+  color: var(--ink-secondary);
+}
+.settings-panel {
+  padding: 24px;
+  margin: 20px 0;
+  min-width: 0;
+}
+.settings-panel h2 {
+  font-size: 15px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+.settings-panel h3 {
+  font-size: 14px;
+  font-weight: 600;
+  margin-top: 24px;
+}
+.settings-facts {
+  margin: 12px 0;
+}
+.settings-facts > div,
+.setting-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 24px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--divider);
+}
+.settings-facts dt {
+  color: var(--ink-secondary);
+  font-size: 13px;
+  flex-shrink: 0;
+}
+.settings-facts dd {
+  font-size: 13px;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+.setting-row strong {
+  display: block;
+  font-size: 14px;
+}
+.setting-row small {
+  display: block;
+  margin-top: 6px;
+  max-width: 620px;
+  color: var(--ink-secondary);
+  line-height: 1.6;
+}
+.setting-row input {
+  width: 36px;
+  height: 22px;
+  accent-color: var(--primary);
+  flex-shrink: 0;
+  cursor: pointer;
+}
+.settings-actions {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-top: 20px;
+  font-size: 13px;
+}
+.activity-content {
+  min-width: 0;
+  margin-top: 20px;
+}
+.activity-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin: 16px 0 22px;
+}
+.activity-toolbar label {
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.activity-toolbar select,
+.activity-search {
+  background: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 12px;
+  font-size: 13px;
+  max-width: 100%;
+}
+.activity-toolbar select:focus-visible,
+.activity-search:focus-visible,
+.setting-row input:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 3px;
+}
+.activity-content [role="tabpanel"] {
+  padding-top: 20px;
+}
+.activity-table-scroll {
+  overflow-x: auto;
+}
+.activity-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: left;
+}
+.activity-table th {
+  font-weight: 500;
+  color: var(--ink-secondary);
+  font-size: 12px;
+  background: var(--surface-secondary);
+}
+.activity-table th,
+.activity-table td {
+  padding: 14px 12px;
+  border-bottom: 1px solid var(--divider);
+}
+.activity-table td:first-child {
+  min-width: 180px;
+  overflow-wrap: anywhere;
+}
+.activity-table a {
+  color: var(--foreground);
+}
+.activity-table a:hover {
+  color: var(--link);
+  text-decoration: underline;
+}
+.activity-table td:not(:first-child),
+.activity-table th {
+  white-space: nowrap;
+}
+.distribution-list {
+  display: grid;
+  gap: 20px;
+  padding: 12px 0;
+}
+.distribution-list > div > div:first-child {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: 13px;
+  margin-bottom: 8px;
+  overflow-wrap: anywhere;
+}
+.usage-total {
+  display: grid;
+  gap: 8px;
+  margin: 24px 0;
+}
+.usage-total > strong {
+  font-size: 30px;
+  font-weight: 600;
+}
+.usage-total strong span,
+.usage-total > span {
+  color: var(--ink-secondary);
+}
+.usage-total > span {
+  font-size: 13px;
+}
+.usage-installation {
+  padding: 20px 0;
+  border-top: 1px solid var(--divider);
+}
+.usage-installation > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.usage-installation progress {
+  width: 100%;
+  height: 8px;
+  accent-color: var(--primary);
+  display: block;
+  margin: 14px 0 8px;
+}
+.usage-installation small {
+  color: var(--ink-secondary);
+}
+@media (max-width: 640px) {
+  .settings-panel {
+    padding: 16px;
+  }
+  .settings-facts > div {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .settings-facts dd {
+    text-align: left;
+  }
+  .settings-panel .list-heading {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .activity-toolbar {
+    align-items: flex-start;
+  }
+}
+
+.workspace-tabs [role="tab"]::after {
+  opacity: 0;
+}
+.workspace-tabs [role="tab"][aria-selected="true"]::after {
+  opacity: 1;
+  background: var(--primary);
+}
+.workspace-tabs [role="tab"][aria-selected="true"] {
+  color: var(--foreground);
+}
+.workspace-tabs [role="tab"][aria-selected="false"] {
+  color: var(--ink-secondary);
+}
+.setting-row input[role="switch"] {
+  appearance: none;
+  position: relative;
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+}
+.setting-row input[role="switch"]::before {
+  content: "";
+  display: block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--ink-secondary);
+  position: absolute;
+  top: 3px;
+  left: 3px;
+}
+.setting-row input[role="switch"]:checked {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.setting-row input[role="switch"]:checked::before {
+  transform: translateX(14px);
+  background: var(--primary-foreground);
+}
+.setting-row input[role="switch"]:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}

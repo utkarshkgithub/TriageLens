@@ -118,6 +118,16 @@ async def github_webhook(request: Request) -> Any:
     if not cache.claim(delivery):
         return {"status": "duplicate_ignored", "delivery_id": delivery}
     store = getattr(request.app.state, "store", None)
+    if store is not None and context.installation_id is not None:
+        try:
+            enabled = await store.automatic_reviews_enabled(
+                context.installation_id, context.repo_full_name
+            )
+        except Exception:
+            cache.release(delivery)
+            raise
+        if not enabled:
+            return {"status": "ignored", "delivery_id": delivery, "reason": "reviews_paused"}
     quota_charged = False
     if settings.multi_tenant_enabled:
         if context.installation_id is None:
