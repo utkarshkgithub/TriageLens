@@ -327,3 +327,12 @@ Analytics separates recorded live reviews from accepted webhook usage. The activ
 TriageLens uses the existing physical PostgreSQL database and Docker volumes. The brand rename does not rename or recreate stored data. New session cookies, theme keys, API headers, and PR markers use the new name; compatibility readers accept earlier sessions, headers, repository style directives, and published-review markers. Existing DATABASE_URL and GitHub App credentials remain valid. Deploy the backend before the frontend so earlier clients remain supported. For rollback, restore the frontend before the backend; no data or schema reversal is needed.
 
 PR messages distinguish completed, skipped, partial, paused, and quota-limited reviews. Notifications and findings remain neutral checks. Reset notices do not imply automatic retries. Frontend action feedback uses a shared, theme-aware Sonner toaster.
+
+
+### Review authorization
+
+Dashboard reads always require a configured gateway secret and a signed-in user identity, regardless of MULTI_TENANT_ENABLED or DEMO_REPLAY_MODE. Configure the same DASHBOARD_API_KEY (at least 32 characters) on both services. Missing configuration fails closed.
+
+Reviews are visible only to their direct owner for private local runs, or to users with freshly verified access to the exact installed repository. Sharing an installation alone grants no repository access. The gateway refreshes repository grants from GitHub; authorization failures never fall back to an unfiltered response. Backend storage applies its own scope to lists, individual reviews, telemetry, activity, and the calendar. The frontend checks review ownership before rendering a review URL and independently validates review IDs returned by the backend.
+
+Installations that are unlinked or suspended lose review access. Recorded replay IDs are account-specific; the local demo account alone receives the startup fixtures. Legacy rows without verified ownership remain stored but hidden. Deploy the backend and frontend together for this security update; the new repository-access table is created automatically and grants are verified on the next authenticated request.

@@ -6,7 +6,6 @@ import {
   LuActivity as Activity,
   LuShield as Shield,
   LuSettings as Settings,
-  LuBookOpen as BookOpen,
   LuChevronDown as ChevronDown,
   LuGitPullRequest as GitPullRequest,
   LuLayoutDashboard as LayoutDashboard,
@@ -129,7 +128,6 @@ function WorkspaceShell({
         <Link href="/dashboard" className="saas-brand">
           <PixelMark />
           <span>TriageLens</span>
-          <span className="pixel-beta">BETA</span>
         </Link>
         <div className="workspace-picker">
           <DropdownMenu>
@@ -178,9 +176,6 @@ function WorkspaceShell({
             Every finding includes the evidence, confidence, and a suggested
             fix.
           </p>
-          <Link href="/reviews" onClick={() => setOpen(false)}>
-            <BookOpen size={14} /> Browse PR reviews
-          </Link>
         </div>
         <div className="sidebar-account">
           <div className="account-avatar">

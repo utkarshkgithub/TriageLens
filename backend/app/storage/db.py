@@ -49,6 +49,14 @@ CREATE TABLE IF NOT EXISTS user_installations (
     installation_id bigint NOT NULL REFERENCES github_installations(installation_id) ON DELETE CASCADE,
     PRIMARY KEY (user_id, installation_id)
 );
+CREATE TABLE IF NOT EXISTS user_repository_access (
+    user_id text NOT NULL,
+    installation_id bigint NOT NULL,
+    repo_full_name text NOT NULL,
+    PRIMARY KEY (user_id, installation_id, repo_full_name),
+    FOREIGN KEY (user_id, installation_id)
+        REFERENCES user_installations(user_id, installation_id) ON DELETE CASCADE
+);
 CREATE TABLE IF NOT EXISTS project_settings (
     installation_id bigint NOT NULL REFERENCES github_installations(installation_id) ON DELETE CASCADE,
     repo_full_name text NOT NULL,
@@ -68,17 +76,20 @@ REVIEW_COLUMNS = "id, created_at, model_profile, result"
 
 
 def _tenant_predicate(
-    tenant_user_id: str | None, *, include_replay: bool = False
+    tenant_user_id: str | None,
 ) -> tuple[str, tuple[Any, ...]]:
-    if tenant_user_id is None:
-        return "", ()
+    # Every user-facing read is scoped, even when deployment flags are disabled.
+    if not tenant_user_id or not tenant_user_id.strip():
+        return "FALSE", ()
     clause = (
-        "(installation_id IN (SELECT installation_id FROM user_installations WHERE user_id=%s) "
-        "OR owner_user_id=%s"
+        "((owner_user_id=%s AND installation_id IS NULL) OR EXISTS ("
+        "SELECT 1 FROM user_repository_access a "
+        "JOIN github_installations g ON g.installation_id=a.installation_id "
+        "WHERE a.user_id=%s AND g.status='active' "
+        "AND a.installation_id=reviews.installation_id "
+        "AND a.repo_full_name=lower(reviews.result->'bundle'->'context'->>'repo_full_name')))"
     )
-    if include_replay:
-        clause += " OR model_profile='replay'"
-    return clause + ")", (tenant_user_id, tenant_user_id)
+    return clause, (tenant_user_id, tenant_user_id)
 
 
 class ReviewStore:
@@ -116,8 +127,9 @@ class ReviewStore:
                 "VALUES (%s, %s, %s, %s, %s) "
                 "ON CONFLICT(id) DO UPDATE SET result=EXCLUDED.result, "
                 "model_profile=EXCLUDED.model_profile, "
-                "installation_id=COALESCE(EXCLUDED.installation_id, reviews.installation_id), "
-                "owner_user_id=COALESCE(EXCLUDED.owner_user_id, reviews.owner_user_id) "
+                "installation_id=EXCLUDED.installation_id, owner_user_id=EXCLUDED.owner_user_id "
+                "WHERE reviews.installation_id IS NOT DISTINCT FROM EXCLUDED.installation_id "
+                "AND reviews.owner_user_id IS NOT DISTINCT FROM EXCLUDED.owner_user_id "
                 f"RETURNING {REVIEW_COLUMNS}",
                 (
                     identity,
@@ -128,6 +140,8 @@ class ReviewStore:
                 ),
             )
             row = await cursor.fetchone()
+            if row is None:
+                raise PermissionError("Review ownership cannot be reassigned")
             for table, artifacts in (
                 ("diff_hunks", result.bundle.hunks),
                 ("findings", result.findings),
@@ -146,9 +160,8 @@ class ReviewStore:
         identity: str,
         *,
         tenant_user_id: str | None = None,
-        include_replay: bool = False,
     ) -> StoredReview | None:
-        predicate, params = _tenant_predicate(tenant_user_id, include_replay=include_replay)
+        predicate, params = _tenant_predicate(tenant_user_id)
         sql = f"SELECT {REVIEW_COLUMNS} FROM reviews WHERE id=%s"
         query_params: tuple[Any, ...] = (identity,)
         if predicate:
@@ -165,9 +178,8 @@ class ReviewStore:
         offset: int = 0,
         *,
         tenant_user_id: str | None = None,
-        include_replay: bool = False,
     ) -> ReviewList:
-        predicate, params = _tenant_predicate(tenant_user_id, include_replay=include_replay)
+        predicate, params = _tenant_predicate(tenant_user_id)
         where = f" WHERE {predicate}" if predicate else ""
         async with self.pool.connection() as connection:
             cursor = await connection.execute(
@@ -188,10 +200,8 @@ class ReviewStore:
             )
             return [StoredReview.model_validate(row) for row in await cursor.fetchall()]
 
-    async def summary_rows(
-        self, *, tenant_user_id: str | None = None, include_replay: bool = False
-    ) -> List[dict[str, Any]]:
-        predicate, params = _tenant_predicate(tenant_user_id, include_replay=include_replay)
+    async def summary_rows(self, *, tenant_user_id: str | None = None) -> List[dict[str, Any]]:
+        predicate, params = _tenant_predicate(tenant_user_id)
         where = f" WHERE {predicate}" if predicate else ""
         async with self.pool.connection() as connection:
             cursor = await connection.execute(

@@ -12,7 +12,10 @@ const nextConfig: NextConfig = {
       {
         source:
           "/:path(api|dashboard|reviews|insights|analytics|security|settings|projects|workflow|connections|login)/:rest*",
-        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "private, no-store" },
+        ],
       },
     ];
   },

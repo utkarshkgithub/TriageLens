@@ -20,7 +20,7 @@ from app.schemas import (
     TelemetrySummary,
 )
 from app.storage.db import ReviewStore
-from app.storage.replay import load_fixture
+from app.storage.replay import load_fixture, replay_review_id
 
 router = APIRouter(prefix="/api")
 
@@ -34,11 +34,11 @@ def store_for(request: Request) -> ReviewStore:
     return store
 
 
-def tenant_user(request: Request) -> str | None:
-    if not request.app.state.settings.multi_tenant_enabled:
-        return None
+def tenant_user(request: Request) -> str:
     user = dashboard_header(request.headers, "User").strip()
-    return user or None
+    if not user:
+        raise HTTPException(401, "User identity required")
+    return user
 
 
 @router.get("/reviews", response_model=ReviewList)
@@ -49,7 +49,6 @@ async def list_reviews(
         limit,
         offset,
         tenant_user_id=tenant_user(request),
-        include_replay=request.app.state.settings.demo_replay_mode,
     )
 
 
@@ -58,7 +57,6 @@ async def get_review(identity: str, request: Request) -> StoredReview:
     result = await store_for(request).get(
         identity,
         tenant_user_id=tenant_user(request),
-        include_replay=request.app.state.settings.demo_replay_mode,
     )
     if result is None:
         raise HTTPException(404, "Review not found")
@@ -68,23 +66,26 @@ async def get_review(identity: str, request: Request) -> StoredReview:
 @router.post("/demo/replay/{identity}", response_model=StoredReview)
 async def replay_review(identity: str, request: Request) -> StoredReview:
     settings = request.app.state.settings
-    if settings.multi_tenant_enabled and settings.app_env == "prod":
-        raise HTTPException(403, "Demo endpoints are disabled in multi-tenant production")
+    if settings.app_env == "prod":
+        raise HTTPException(403, "Demo endpoints are disabled in production")
     store = store_for(request)
     try:
         fixture = load_fixture(identity)
     except KeyError as exc:
         raise HTTPException(404, "Replay fixture not found") from exc
     return await store.save(
-        fixture.result, "replay", f"demo-{identity}", owner_user_id=tenant_user(request)
+        fixture.result,
+        "replay",
+        replay_review_id(identity, tenant_user(request)),
+        owner_user_id=tenant_user(request),
     )
 
 
 @router.post("/reviews/run/{identity}", response_model=StoredReview)
 async def run_live_review(identity: str, request: Request) -> StoredReview:
     settings = request.app.state.settings
-    if settings.multi_tenant_enabled and settings.app_env == "prod":
-        raise HTTPException(403, "Demo endpoints are disabled in multi-tenant production")
+    if settings.app_env == "prod":
+        raise HTTPException(403, "Demo endpoints are disabled in production")
     store = store_for(request)
     if settings.demo_replay_mode or not settings.review_enabled:
         raise HTTPException(
@@ -117,7 +118,6 @@ async def run_live_review(identity: str, request: Request) -> StoredReview:
 async def telemetry_summary(request: Request) -> TelemetrySummary:
     rows = await store_for(request).summary_rows(
         tenant_user_id=tenant_user(request),
-        include_replay=request.app.state.settings.demo_replay_mode,
     )
     findings = [f for row in rows for f in (row.get("findings") or ())]
     telemetries = [ReviewTelemetry.model_validate(row.get("telemetry") or {}) for row in rows]

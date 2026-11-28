@@ -16,7 +16,7 @@ from app.github.client import GitHubFetcher
 from app.schemas import PRSource, ReviewBundle, ReviewNotice, ReviewResult
 from app.storage.api import router as storage_router
 from app.storage.db import ReviewStore
-from app.storage.replay import FIXTURE_IDS, load_fixture
+from app.storage.replay import FIXTURE_IDS, load_fixture, replay_review_id
 from app.webhooks.github import DeliveryCache, router
 from app.workers.tasks import ReviewWorker
 
@@ -32,10 +32,13 @@ def create_app(settings: Settings | None = None, worker: ReviewWorker | None = N
                 store = ReviewStore(settings.database_url)
                 stack.push_async_callback(store.close)
                 await store.open()
-                if settings.demo_replay_mode:
+                if settings.demo_replay_mode and settings.app_env != "prod":
                     for identity in FIXTURE_IDS:
                         await store.save(
-                            load_fixture(identity).result, "replay", f"demo-{identity}"
+                            load_fixture(identity).result,
+                            "replay",
+                            replay_review_id(identity, "demo:local"),
+                            owner_user_id="demo:local",
                         )
             app.state.store = store
             client = await stack.enter_async_context(
@@ -121,15 +124,29 @@ def create_app(settings: Settings | None = None, worker: ReviewWorker | None = N
     async def protect_dashboard(request: Request, call_next: RequestResponseEndpoint) -> Response:
         key = settings.dashboard_api_key.get_secret_value()
         if request.url.path.startswith("/api/"):
-            if key and not hmac.compare_digest(
+            if len(key) < 32:
+                return JSONResponse(
+                    {"detail": "Dashboard gateway authentication is not configured"},
+                    status_code=503,
+                    headers={"Cache-Control": "private, no-store"},
+                )
+            if not hmac.compare_digest(
                 dashboard_header(request.headers, "Key").encode(), key.encode()
             ):
-                return JSONResponse({"detail": "Authentication required"}, status_code=401)
-            if (
-                settings.multi_tenant_enabled
-                and not dashboard_header(request.headers, "User").strip()
-            ):
-                return JSONResponse({"detail": "User identity required"}, status_code=401)
+                return JSONResponse(
+                    {"detail": "Authentication required"},
+                    status_code=401,
+                    headers={"Cache-Control": "private, no-store"},
+                )
+            if not dashboard_header(request.headers, "User").strip():
+                return JSONResponse(
+                    {"detail": "User identity required"},
+                    status_code=401,
+                    headers={"Cache-Control": "private, no-store"},
+                )
+            response = await call_next(request)
+            response.headers["Cache-Control"] = "private, no-store"
+            return response
         return await call_next(request)
 
     app.include_router(router)

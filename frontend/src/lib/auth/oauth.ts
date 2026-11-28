@@ -506,7 +506,26 @@ export async function repositories(userId: string, provider: Provider) {
         if (data.repositories.length < 100) break;
       }
     }
-    return Array.from(seen.values());
+    const projects = Array.from(seen.values());
+    const grants = JSON.stringify(
+      projects.map((project) => ({
+        installation_id: project.installation_id,
+        repo_full_name: project.name.toLowerCase(),
+      })),
+    );
+    // Publish a complete verified snapshot; never grant access from a partial GitHub response.
+    await query(
+      `WITH granted AS (
+         INSERT INTO user_repository_access (user_id, installation_id, repo_full_name)
+         SELECT $1, p.installation_id, p.repo_full_name
+         FROM jsonb_to_recordset($2::jsonb) AS p(installation_id bigint, repo_full_name text)
+         ON CONFLICT DO NOTHING
+       ) DELETE FROM user_repository_access a WHERE a.user_id=$1
+         AND NOT EXISTS (SELECT 1 FROM jsonb_to_recordset($2::jsonb) AS p(installation_id bigint, repo_full_name text)
+                         WHERE p.installation_id=a.installation_id AND p.repo_full_name=a.repo_full_name)`,
+      [userId, grants],
+    );
+    return projects;
   }
   const url =
     provider === "gitlab"

@@ -155,12 +155,15 @@ def test_webhook_requires_claimed_installation_enforces_quota_and_lifecycle(data
         )
 
 
-def test_tenant_isolation_scopes_reviews_and_telemetry(database_url):
+@pytest.mark.parametrize("mode", [False, True])
+@pytest.mark.parametrize("replay_mode", [False, True])
+def test_tenant_isolation_scopes_reviews_and_telemetry(database_url, mode, replay_mode):
     settings = Settings(
         _env_file=None,
         app_env="prod",
         storage_enabled=True,
-        multi_tenant_enabled=True,
+        multi_tenant_enabled=mode,
+        demo_replay_mode=replay_mode,
         dashboard_api_key=SecretStr("k" * 32),
         database_url=database_url,
     )
@@ -175,6 +178,9 @@ def test_tenant_isolation_scopes_reviews_and_telemetry(database_url):
                 "VALUES ('github:1', 101), ('github:2', 202)"
             )
 
+        with psycopg.connect(database_url, autocommit=True) as conn:
+            conn.execute("INSERT INTO user_repository_access VALUES ('github:1', 101, 'acme/platform'), ('github:2', 202, 'acme/platform')")
+
         r1 = load_fixture("auth_sqli_pr").result.model_copy(deep=True)
         r1.bundle.context.installation_id = 101
         r2 = load_fixture("clean_small_pr").result.model_copy(deep=True)
@@ -188,7 +194,9 @@ def test_tenant_isolation_scopes_reviews_and_telemetry(database_url):
         h_alice = {"X-TriageLens-Key": "k" * 32, "X-TriageLens-User": "github:1"}
         h_bob = {"X-TriageLens-Key": "k" * 32, "X-TriageLens-User": "github:2"}
 
-        alice_list = client.get("/api/reviews", headers=h_alice).json()
+        alice_response = client.get("/api/reviews", headers=h_alice)
+        assert alice_response.headers["Cache-Control"] == "private, no-store"
+        alice_list = alice_response.json()
         assert alice_list["total"] == 1
         assert [i["id"] for i in alice_list["items"]] == ["rev-alice"]
         assert client.get("/api/reviews/rev-alice", headers=h_alice).status_code == 200
@@ -270,3 +278,50 @@ def test_single_workspace_usage_tracks_acceptance_refunds_and_daily_reset(databa
         assert client.post("/webhooks/github", content=body, headers=headers).status_code == 202
         with psycopg.connect(database_url, autocommit=True) as conn:
             assert conn.execute("SELECT daily_count FROM github_installations WHERE installation_id=777").fetchone()[0] == 1
+
+
+def test_exact_repository_access_replay_ownership_and_revocation(database_url):
+    from app.storage.replay import replay_review_id
+
+    key = "s" * 32
+    settings = Settings(_env_file=None, storage_enabled=True, demo_replay_mode=True,
+                        multi_tenant_enabled=False, database_url=database_url, dashboard_api_key=key)
+    with TestClient(create_app(settings)) as client:
+        alice = {"X-TriageLens-Key": key, "X-TriageLens-User": "alice"}
+        bob = {"X-TriageLens-Key": key, "X-TriageLens-User": "bob"}
+        with psycopg.connect(database_url, autocommit=True) as conn:
+            conn.execute("INSERT INTO github_installations (installation_id,status) VALUES (9,'active')")
+            conn.execute("INSERT INTO user_installations VALUES ('alice',9),('bob',9)")
+            conn.execute("INSERT INTO user_repository_access VALUES ('alice',9,'acme/private'),('bob',9,'acme/public')")
+        private = load_fixture("auth_sqli_pr").result.model_copy(deep=True)
+        private.bundle.context.installation_id = 9
+        private.bundle.context.repo_full_name = "acme/private"
+        public = private.model_copy(deep=True)
+        public.bundle.context.repo_full_name = "acme/public"
+        store = client.app.state.store
+        client.portal.call(store.save, private, "base_8b", "private")
+        client.portal.call(store.save, public, "base_8b", "public")
+        assert client.get("/api/reviews/private", headers=alice).status_code == 200
+        assert client.get("/api/reviews/private", headers=bob).status_code == 404
+        assert [item["id"] for item in client.get("/api/reviews", headers=bob).json()["items"]] == ["public"]
+        assert client.portal.call(store.get, "private") is None
+        assert client.portal.call(store.list).total == 0
+        assert client.portal.call(store.summary_rows) == []
+        first = client.post("/api/demo/replay/auth_sqli_pr", headers=alice).json()
+        second = client.post("/api/demo/replay/auth_sqli_pr", headers=bob).json()
+        assert first["id"] == replay_review_id("auth_sqli_pr", "alice")
+        assert first["id"] != second["id"]
+        assert client.get("/api/reviews/" + first["id"], headers=bob).status_code == 404
+        assert client.get("/api/reviews/" + second["id"], headers=alice).status_code == 404
+        own = load_fixture("clean_small_pr").result
+        with pytest.raises(PermissionError):
+            async def replace_owner():
+                return await store.save(own, "replay", first["id"], owner_user_id="bob")
+            client.portal.call(replace_owner)
+        with psycopg.connect(database_url, autocommit=True) as conn:
+            conn.execute("DELETE FROM user_installations WHERE user_id='alice'")
+        assert client.get("/api/reviews/private", headers=alice).status_code == 404
+        assert client.get("/api/reviews/" + first["id"], headers=alice).status_code == 200
+        with psycopg.connect(database_url, autocommit=True) as conn:
+            conn.execute("UPDATE github_installations SET status='suspended' WHERE installation_id=9")
+        assert client.get("/api/reviews/public", headers=bob).status_code == 404

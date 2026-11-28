@@ -13,6 +13,8 @@ import { randomUUID } from "node:crypto";
 import { Pool } from "pg";
 import { NextRequest } from "next/server";
 
+vi.mock("server-only", () => ({}));
+
 const jar = vi.hoisted(() => new Map<string, string>());
 vi.mock("next/server", async (importOriginal) => ({
   ...(await importOriginal<typeof import("next/server")>()),
@@ -58,12 +60,15 @@ beforeAll(async () => {
   routes = await import("@/app/api/auth/[...action]/route");
   backendProxy = await import("@/app/api/backend/[...path]/route");
   await store.db();
+  await store.query(
+    "CREATE TABLE IF NOT EXISTS reviews (id text PRIMARY KEY, installation_id bigint, owner_user_id text, result jsonb)",
+  );
 });
 
 beforeEach(async () => {
   jar.clear();
   await store.query(
-    "DELETE FROM user_installations; DELETE FROM github_installations; DELETE FROM sessions; DELETE FROM connections; DELETE FROM flows; DELETE FROM demo_attempts; DELETE FROM users;",
+    "DELETE FROM reviews; DELETE FROM user_installations; DELETE FROM github_installations; DELETE FROM sessions; DELETE FROM connections; DELETE FROM flows; DELETE FROM demo_attempts; DELETE FROM users;",
   );
   vi.stubEnv("NODE_ENV", "test");
   vi.stubEnv("DEMO_AUTH_ENABLED", "true");
@@ -82,7 +87,12 @@ const params = (...action: string[]) => ({
 
 describe("authentication boundaries", () => {
   it("preserves legacy sessions and clears both cookie names on logout", async () => {
-    await auth.createSession({ id: "legacy-user", name: "Existing user", email: "existing@example.com", provider: "github" });
+    await auth.createSession({
+      id: "legacy-user",
+      name: "Existing user",
+      email: "existing@example.com",
+      provider: "github",
+    });
     const token = jar.get(auth.SESSION_COOKIE)!;
     jar.delete(auth.SESSION_COOKIE);
     jar.set(`${legacyNamespace}_session`, token);
@@ -156,7 +166,9 @@ describe("authentication boundaries", () => {
     expect(await store.decrypt(encrypted)).toBe("private-provider-token");
     const altered = Buffer.from(encrypted, "base64url");
     altered[15] ^= 1;
-    await expect(store.decrypt(altered.toString("base64url"))).rejects.toThrow();
+    await expect(
+      store.decrypt(altered.toString("base64url")),
+    ).rejects.toThrow();
   });
 
   it("binds OAuth state to the browser, expires it, and consumes it once", async () => {
@@ -404,25 +416,39 @@ describe("authentication boundaries", () => {
         ok: true,
         json: async () => ({
           installations: [
-            { id: 777, account: { login: "u1-gh", type: "User" }, suspended_at: null },
+            {
+              id: 777,
+              account: { login: "u1-gh", type: "User" },
+              suspended_at: null,
+            },
           ],
         }),
       })),
     );
     const spoofed = await routes.GET(
-      new NextRequest("http://127.0.0.1:3000/api/auth/github/setup?installation_id=99999"),
+      new NextRequest(
+        "http://127.0.0.1:3000/api/auth/github/setup?installation_id=99999",
+      ),
       params("github", "setup"),
     );
     expect(spoofed.status).toBe(303);
     expect(spoofed.headers.get("location")).toContain("does%20not%20belong");
 
     const valid = await routes.GET(
-      new NextRequest("http://127.0.0.1:3000/api/auth/github/setup?installation_id=777"),
+      new NextRequest(
+        "http://127.0.0.1:3000/api/auth/github/setup?installation_id=777",
+      ),
       params("github", "setup"),
     );
     expect(valid.status).toBe(303);
-    expect(valid.headers.get("location")).toBe("http://127.0.0.1:3000/connections?installed=1");
-    expect((await oauth.listInstallations("google:u1")).map((i) => i.installation_id)).toEqual([777]);
+    expect(valid.headers.get("location")).toBe(
+      "http://127.0.0.1:3000/connections?installed=1",
+    );
+    expect(
+      (await oauth.listInstallations("google:u1")).map(
+        (i) => i.installation_id,
+      ),
+    ).toEqual([777]);
 
     const repoFetch = vi.fn(async (url: string) => ({
       ok: true,
@@ -434,7 +460,13 @@ describe("authentication boundaries", () => {
     }));
     vi.stubGlobal("fetch", repoFetch);
     expect(await oauth.repositories("google:u1", "github")).toEqual([
-      { id: "10", name: "u1-gh/selected-app", private: true, installation_id: 777, can_configure: false },
+      {
+        id: "10",
+        name: "u1-gh/selected-app",
+        private: true,
+        installation_id: 777,
+        can_configure: false,
+      },
     ]);
     expect(repoFetch).toHaveBeenCalledWith(
       "https://api.github.com/user/installations/777/repositories?per_page=100",
@@ -469,6 +501,16 @@ describe("authentication boundaries", () => {
       can_configure: true,
     });
     expect(paginated).toHaveBeenCalledTimes(2);
+    const grants = await store.query<{ repo_full_name: string }>(
+      "SELECT repo_full_name FROM user_repository_access WHERE user_id=$1",
+      ["google:u1"],
+    );
+    expect(grants.rows).toHaveLength(101);
+    expect(
+      grants.rows.some(
+        (grant) => grant.repo_full_name === "u1-gh/selected-app",
+      ),
+    ).toBe(false);
     vi.stubGlobal("fetch", repoFetch);
 
     const updateRedirect = await routes.GET(
@@ -492,12 +534,66 @@ describe("authentication boundaries", () => {
     );
     expect(unlink.status).toBe(200);
     expect(await oauth.listInstallations("google:u1")).toEqual([]);
+    expect(
+      (
+        await store.query(
+          "SELECT * FROM user_repository_access WHERE user_id=$1",
+          ["google:u1"],
+        )
+      ).rows,
+    ).toHaveLength(0);
     const row = (
       await store.query<{ status: string }>(
         "SELECT status FROM github_installations WHERE installation_id=777",
       )
     ).rows[0];
     expect(row.status).toBe("pending");
+  });
+
+  it("blocks foreign review IDs before fetch and rejects an overbroad backend list", async () => {
+    await auth.createSession({
+      id: "alice",
+      name: "Alice",
+      email: "alice@example.com",
+      provider: "github",
+    });
+    vi.stubEnv("DASHBOARD_API_KEY", "k".repeat(32));
+    await store.query(
+      "INSERT INTO reviews (id,owner_user_id,result) VALUES ('own','alice','{}'),('foreign','bob','{}')",
+    );
+    const fetch = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            items: [{ id: "own" }, { id: "foreign", secret: "private-code" }],
+            total: 2,
+          }),
+        ),
+    );
+    vi.stubGlobal("fetch", fetch);
+    const foreign = await backendProxy.GET(
+      new NextRequest("http://127.0.0.1:3000/api/backend/reviews/foreign", {
+        headers: { "X-TriageLens-User": "bob" },
+      }),
+      { params: Promise.resolve({ path: ["reviews", "foreign"] }) },
+    );
+    expect(foreign.status).toBe(404);
+    expect(fetch).not.toHaveBeenCalled();
+    const list = await backendProxy.GET(
+      new NextRequest("http://127.0.0.1:3000/api/backend/reviews"),
+      { params: Promise.resolve({ path: ["reviews"] }) },
+    );
+    expect(list.status).toBe(502);
+    expect(await list.text()).not.toContain("private-code");
+    fetch.mockResolvedValue(new Response(JSON.stringify({ id: "own" })));
+    const own = await backendProxy.GET(
+      new NextRequest("http://127.0.0.1:3000/api/backend/reviews/own"),
+      { params: Promise.resolve({ path: ["reviews", "own"] }) },
+    );
+    expect(own.status).toBe(200);
+    expect(
+      (fetch.mock.calls.at(-1) as unknown as [string, RequestInit])[1].headers,
+    ).toMatchObject({ "X-TriageLens-User": "alice" });
   });
 
   it("forwards X-TriageLens-User from the backend proxy and blocks deleted demo routes", async () => {
@@ -514,9 +610,12 @@ describe("authentication boundaries", () => {
       "fetch",
       vi.fn(async (_url: string, init?: RequestInit) => {
         seenHeaders = (init?.headers || {}) as Record<string, string>;
-        return new Response(JSON.stringify({ items: [], total: 0, limit: 50, offset: 0 }), {
-          status: 200,
-        });
+        return new Response(
+          JSON.stringify({ items: [], total: 0, limit: 50, offset: 0 }),
+          {
+            status: 200,
+          },
+        );
       }),
     );
     const res = await backendProxy.GET(
@@ -525,10 +624,14 @@ describe("authentication boundaries", () => {
     );
     expect(res.status).toBe(200);
     expect(seenHeaders["X-TriageLens-User"]).toBe("github:42");
-    expect(seenHeaders["X-TriageLens-Key"]).toBe("proxy-secret-key-32-chars-minimum");
+    expect(seenHeaders["X-TriageLens-Key"]).toBe(
+      "proxy-secret-key-32-chars-minimum",
+    );
 
     const blocked = await backendProxy.GET(
-      new NextRequest("http://127.0.0.1:3000/api/backend/demo/replay/auth_sqli_pr"),
+      new NextRequest(
+        "http://127.0.0.1:3000/api/backend/demo/replay/auth_sqli_pr",
+      ),
       { params: Promise.resolve({ path: ["demo", "replay", "auth_sqli_pr"] }) },
     );
     expect(blocked.status).toBe(404);

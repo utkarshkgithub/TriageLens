@@ -8,10 +8,13 @@ import pytest
 from app.compat import LOCAL_DATABASE_URL
 from app.config import Settings
 from app.main import create_app
-from app.storage.replay import load_fixture
+from app.storage.replay import load_fixture, replay_review_id
 from app.workers.tasks import ReviewWorker
 from fastapi.testclient import TestClient
 from psycopg import sql
+
+KEY = "test-dashboard-key-32-characters-long"
+HEADERS = {"X-TriageLens-Key": KEY, "X-TriageLens-User": "demo:local"}
 
 
 @pytest.fixture
@@ -32,10 +35,10 @@ def database_url():
 
 def test_replay_persistence_and_offline_api(database_url):
     settings = Settings(
-        _env_file=None, storage_enabled=True, demo_replay_mode=True, database_url=database_url
+        _env_file=None, dashboard_api_key=KEY, storage_enabled=True, demo_replay_mode=True, database_url=database_url
     )
     with patch("httpx.AsyncClient.send", side_effect=AssertionError("Replay must never use HTTP")):
-        with TestClient(create_app(settings)) as client:
+        with TestClient(create_app(settings), headers=HEADERS) as client:
             started = time.perf_counter()
             response = client.post("/api/demo/replay/auth_sqli_pr")
             assert time.perf_counter() - started < 0.5
@@ -56,8 +59,8 @@ def test_replay_persistence_and_offline_api(database_url):
             metrics = client.get("/api/telemetry/summary").json()
             assert metrics["reviews"] == 3 and metrics["candidates"] == 4
             assert metrics["posted"] == 0 and metrics["suppression_rate"] == 0.5
-        with TestClient(create_app(settings)) as restarted:
-            assert restarted.get("/api/reviews/demo-auth_sqli_pr").status_code == 200
+        with TestClient(create_app(settings), headers=HEADERS) as restarted:
+            assert restarted.get("/api/reviews/" + replay_review_id("auth_sqli_pr", "demo:local")).status_code == 200
     with psycopg.connect(database_url) as connection:
         assert connection.execute("SELECT count(*) FROM reviews").fetchone()[0] == 3
         assert connection.execute("SELECT count(*) FROM findings").fetchone()[0] == 4
@@ -66,11 +69,17 @@ def test_replay_persistence_and_offline_api(database_url):
 
 def test_worker_result_is_persisted(database_url):
     fixture = load_fixture("auth_sqli_pr")
+    fixture.source.context.installation_id = 101
+    fixture.result.bundle.context.installation_id = 101
     fetcher = AsyncMock()
     fetcher.fetch.return_value = fixture.source
     worker = ReviewWorker(fetcher, AsyncMock(return_value=fixture.result))
-    settings = Settings(_env_file=None, storage_enabled=True, database_url=database_url)
-    with TestClient(create_app(settings, worker)) as client:
+    settings = Settings(_env_file=None, dashboard_api_key=KEY, storage_enabled=True, database_url=database_url)
+    with TestClient(create_app(settings, worker), headers=HEADERS) as client:
+        with psycopg.connect(database_url, autocommit=True) as conn:
+            conn.execute("INSERT INTO github_installations (installation_id, status) VALUES (101, 'active')")
+            conn.execute("INSERT INTO user_installations VALUES ('demo:local', 101)")
+            conn.execute("INSERT INTO user_repository_access VALUES ('demo:local', 101, 'acme/platform')")
         worker.enqueue(fixture.source.context)
         client.portal.call(worker.queue.join)
         review = client.get("/api/reviews/" + fixture.source.context.delivery_id).json()
@@ -80,7 +89,7 @@ def test_worker_result_is_persisted(database_url):
 
 
 def test_storage_disabled_returns_actionable_response():
-    with TestClient(create_app(Settings(_env_file=None))) as client:
+    with TestClient(create_app(Settings(_env_file=None, dashboard_api_key=KEY)), headers=HEADERS) as client:
         assert client.get("/api/reviews").status_code == 503
         assert "STORAGE_ENABLED" in client.get("/api/reviews").json()["detail"]
 
@@ -106,13 +115,13 @@ def test_live_route_runs_inference_instead_of_replay(database_url):
         )
 
     settings = Settings(
-        _env_file=None,
+        _env_file=None, dashboard_api_key=KEY,
         storage_enabled=True,
         review_enabled=True,
         demo_replay_mode=False,
         database_url=database_url,
     )
-    with patch("httpx.AsyncClient.send", new=send), TestClient(create_app(settings)) as client:
+    with patch("httpx.AsyncClient.send", new=send), TestClient(create_app(settings), headers=HEADERS) as client:
         response = client.post("/api/reviews/run/auth_sqli_pr")
         assert response.status_code == 200
         review = response.json()
@@ -143,7 +152,7 @@ def test_live_deadline_releases_slot_and_does_not_save_incomplete_results(databa
         )
 
     settings = Settings(
-        _env_file=None,
+        _env_file=None, dashboard_api_key=KEY,
         storage_enabled=True,
         review_enabled=True,
         database_url=database_url,
@@ -152,7 +161,7 @@ def test_live_deadline_releases_slot_and_does_not_save_incomplete_results(databa
     fixture = load_fixture("auth_sqli_pr")
     with (
         patch.object(Stage0, "run", new=AsyncMock(return_value=fixture.result.bundle)),
-        TestClient(create_app(settings)) as client,
+        TestClient(create_app(settings), headers=HEADERS) as client,
     ):
         with patch("httpx.AsyncClient.send", new=slow_send):
             response = client.post("/api/reviews/run/auth_sqli_pr")
@@ -183,7 +192,7 @@ def test_telemetry_summary_uses_projected_rows_without_full_bundle():
             ],
         }
     ]
-    with TestClient(create_app(Settings(_env_file=None))) as client:
+    with TestClient(create_app(Settings(_env_file=None, dashboard_api_key=KEY)), headers=HEADERS) as client:
         client.app.state.store = store
         summary = client.get("/api/telemetry/summary")
         assert summary.status_code == 200

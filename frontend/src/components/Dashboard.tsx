@@ -79,10 +79,15 @@ export function Dashboard({
         setError("");
       })
       .catch((error: unknown) => {
-        if (!controller.signal.aborted)
+        if (!controller.signal.aborted) {
+          setSelected(null);
+          setReviews([]);
+          setTelemetry(null);
+          setTotal(0);
           setError(
             error instanceof Error ? error.message : "Could not load reviews.",
           );
+        }
       })
       .finally(() => {
         if (!controller.signal.aborted) setLoading(false);
@@ -378,7 +383,7 @@ export function Dashboard({
             )}
           </>
         )}
-        {!loading && reviewId && selected && (
+        {!loading && reviewId && selected?.id === reviewId && (
           <>
             <Link href="/reviews" className="back-link">
               <ArrowLeft size={14} />

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { test, expect } from "@playwright/test";
 
 test("all screens fit phone, tablet, and desktop widths", async ({
@@ -72,7 +73,10 @@ test("all screens fit phone, tablet, and desktop widths", async ({
     await fits("Dashboard");
     for (const [path, heading] of [
       ["/reviews", "All reviews"],
-      ["/reviews/demo-auth_sqli_pr", "Add passwordless session login"],
+      [
+        `/reviews/demo-auth_sqli_pr-${createHash("sha256").update("demo:local").digest("hex").slice(0, 16)}`,
+        "Add passwordless session login",
+      ],
       ["/analytics", "Analytics & usage"],
       ["/security", "Security"],
       ["/settings", "Settings"],

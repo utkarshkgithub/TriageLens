@@ -55,6 +55,14 @@ export async function db() {
             installation_id BIGINT NOT NULL REFERENCES github_installations(installation_id) ON DELETE CASCADE,
             PRIMARY KEY (user_id, installation_id)
           );
+CREATE TABLE IF NOT EXISTS user_repository_access (
+    user_id text NOT NULL,
+    installation_id bigint NOT NULL,
+    repo_full_name text NOT NULL,
+    PRIMARY KEY (user_id, installation_id, repo_full_name),
+    FOREIGN KEY (user_id, installation_id)
+        REFERENCES user_installations(user_id, installation_id) ON DELETE CASCADE
+);
         `);
         activePool = pool;
         return pool;
