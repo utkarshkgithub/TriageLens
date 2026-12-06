@@ -75,7 +75,7 @@ def materialize(case: Case, cache: Path, output: Path, *, max_bytes: int = 10_00
         "--no-ext-diff",
         "--no-textconv",
         "--no-renames",
-        "--unified=15",
+        "--unified=3",
         case.base,
         case.head,
         "--",

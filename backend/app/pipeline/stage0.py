@@ -33,7 +33,10 @@ class Stage0:
         chunks = extract_context(hunks, source.files, max_lines=self.settings.ast_max_lines)
         scan = self.scanner.scan(source.files, hunks)
         warnings = list(scan.warnings)
-        missing = sorted({h.file for h in hunks} - source.files.keys())
+        missing = sorted(
+            {h.file for h in hunks if any(line.head_line is not None for line in h.lines)}
+            - source.files.keys()
+        )
         if missing:
             warnings.append("Head source unavailable for: " + ", ".join(missing))
         bundle = ReviewBundle(

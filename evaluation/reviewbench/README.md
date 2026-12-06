@@ -85,12 +85,12 @@ Set `case_ids` to an empty list to run the complete configured split. Set the ac
 before model runs. The endpoint's `/models` response is saved, but an alias alone cannot attest
 which weights are deployed. Preserve deployment model and container hashes separately.
 
-The Node.js case is also a context-budget stress test. With the current pipeline it produces an
-approximately 184,000-character finder prompt, exceeding the default 36,864-character guard.
-The model modes will record this as an incomplete review, not quietly exclude the PR. The SAST
-mode still completes and saves `context_budget` diagnostics without any inference. To check model
-connectivity cheaply, first use only the smaller `nipoppy` case. Improving context selection is a
-reviewer experiment to measure separately; increasing declared context length without matching
+The Node.js case is also a context-budget stress test. When a PR's finder prompt exceeds the
+configured prompt character guard, the evaluator greedily partitions hunks (with matching AST
+chunks and SAST hints) into multiple finder batches before verifying and deduplicating candidates;
+only an individual hunk that exceeds the budget on its own records an incomplete review. To check
+model connectivity cheaply, first use only the smaller `nipoppy` case. Improving context selection
+is a reviewer experiment to measure separately; increasing declared context length without matching
 the inference server's actual capacity is not a valid fix.
 
 ```bash

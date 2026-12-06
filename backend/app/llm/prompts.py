@@ -1,9 +1,9 @@
 """Stable shared prefixes and isolated, explicitly untrusted review context."""
 
 import json
-from typing import Literal
+from typing import Any, Literal
 
-from app.schemas import FinderCandidate, ReviewBundle, SastHint
+from app.schemas import CleanedHunk, FinderCandidate, ReviewBundle, SastHint
 
 AgentRole = Literal["A", "B", "C", "D"]
 ROLES: dict[str, str] = {
@@ -26,10 +26,25 @@ GUARDRAILS = (
 )
 
 
+def _format_hunk(hunk: CleanedHunk) -> dict[str, Any]:
+    lines = []
+    for line in hunk.lines:
+        marker = {"addition": "+", "deletion": "-", "context": " "}[line.kind]
+        lineno = line.head_line if line.head_line is not None else f"~{line.base_line or 0}"
+        lines.append(f"{lineno}:{marker}{line.content}")
+    return {
+        "file": hunk.file,
+        "line_start": hunk.line_start,
+        "line_end": hunk.line_end,
+        "header": hunk.header,
+        "diff": "\n".join(lines),
+    }
+
+
 def build_shared_prefix(bundle: ReviewBundle) -> str:
     context = {
         "repository_rules": bundle.review_rules,
-        "hunks": [h.model_dump(mode="json") for h in bundle.hunks],
+        "hunks": [_format_hunk(h) for h in bundle.hunks],
         "ast_and_callers": [c.model_dump(mode="json") for c in bundle.ast_chunks],
         "commit_subjects": bundle.commit_subjects,
     }
@@ -58,12 +73,12 @@ def build_verifier_prompt(bundle: ReviewBundle, candidate: FinderCandidate) -> s
         and candidate.line_start <= c.line_end
     ] or [c.model_dump() for c in bundle.ast_chunks if c.file == candidate.file]
     hunks = [
-        h.model_dump()
+        _format_hunk(h)
         for h in bundle.hunks
         if h.file == candidate.file
         and h.line_start <= candidate.line_end
         and candidate.line_start <= h.line_end
-    ] or [h.model_dump() for h in bundle.hunks if h.file == candidate.file]
+    ] or [_format_hunk(h) for h in bundle.hunks if h.file == candidate.file]
     return (
         GUARDRAILS
         + "Verify exactly one candidate. First try to DISPROVE it using guards, sanitizers, "

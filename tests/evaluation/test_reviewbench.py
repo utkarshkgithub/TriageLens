@@ -10,7 +10,7 @@ from typing import Any
 import httpx
 import pytest
 from app.config import Settings
-from app.schemas import FinderOutput, PRSource
+from app.schemas import FinderOutput, PRContext, PRSource
 from pydantic import ValidationError
 
 from evaluation.reviewbench.calibration import calibrate
@@ -466,5 +466,145 @@ def test_real_stage0_through_verified_adapter_with_mocked_inference() -> None:
         assert len(trace["calls"]) == 2
         assert "ranked" in trace
         assert all("reference_id" not in p["messages"][0]["content"] for p in payloads)
+
+    asyncio.run(execute())
+
+
+def test_deleted_file_does_not_mark_review_incomplete() -> None:
+    diff = (
+        "diff --git a/old.py b/old.py\n"
+        "deleted file mode 100644\n"
+        "index 1234567..0000000\n"
+        "--- a/old.py\n"
+        "+++ /dev/null\n"
+        "@@ -1,2 +0,0 @@\n"
+        "-def old():\n"
+        "-    return 1\n"
+    )
+    source = PRSource(
+        context=PRContext(
+            delivery_id="del-1",
+            action="opened",
+            repo_full_name="owner/repo",
+            pr_number=1,
+            base_sha="a" * 40,
+            head_sha="b" * 40,
+        ),
+        diff=diff,
+        files={},
+    )
+    prepared = Prepared(
+        case_id="deleted-file",
+        source=source,
+        diff_sha256=hashlib.sha256(source.diff.encode()).hexdigest(),
+    )
+
+    async def execute() -> None:
+        trace: dict[str, Any] = {"errors": [], "calls": []}
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(lambda _: pytest.fail("No inference expected in sast"))
+        ) as http:
+            findings = await review_case(
+                prepared, config(mode="sast"), Settings(_env_file=None), http, trace
+            )
+        assert findings == []
+        assert trace["errors"] == []
+
+    asyncio.run(execute())
+
+
+def test_oversized_pr_partitions_into_hunk_batches_without_budget_error() -> None:
+    body_a = "\n".join(f"    x_{i} = {i} * 123456789" for i in range(30))
+    body_b = "\n".join(f"    y_{i} = {i} * 987654321" for i in range(30))
+    file_a = f"def fa_0():\n{body_a}\n    return 0\n"
+    file_b = f"def fb_0():\n{body_b}\n    return 0\n"
+    diff = (
+        "diff --git a/a.py b/a.py\n"
+        "--- a/a.py\n"
+        "+++ b/a.py\n"
+        "@@ -1,2 +1,2 @@\n"
+        "-def fa_0():\n"
+        "+def fa_0(): # changed\n"
+        "     x_0 = 0 * 123456789\n"
+        "diff --git a/b.py b/b.py\n"
+        "--- a/b.py\n"
+        "+++ b/b.py\n"
+        "@@ -1,2 +1,2 @@\n"
+        "-def fb_0():\n"
+        "+def fb_0(): # changed\n"
+        "     y_0 = 0 * 987654321\n"
+    )
+    source = PRSource(
+        context=PRContext(
+            delivery_id="batch-1",
+            action="opened",
+            repo_full_name="owner/repo",
+            pr_number=2,
+            base_sha="a" * 40,
+            head_sha="b" * 40,
+        ),
+        diff=diff,
+        files={"a.py": file_a, "b.py": file_b},
+    )
+    prepared = Prepared(
+        case_id="batched",
+        source=source,
+        diff_sha256=hashlib.sha256(source.diff.encode()).hexdigest(),
+    )
+
+    async def execute() -> None:
+        def handler(request: httpx.Request) -> httpx.Response:
+            payload = json.loads(request.content)
+            prompt = payload["messages"][0]["content"]
+            if payload["response_format"]["json_schema"]["name"] == "FinderOutput":
+                target = "a.py" if '"a.py"' in prompt else "b.py"
+                content = {
+                    "findings": [
+                        {
+                            "finding_id": "model-id",
+                            "source_agent": "A",
+                            "file": target,
+                            "line_start": 1,
+                            "line_end": 1,
+                            "category": "logic",
+                            "severity": "important",
+                            "confidence": 85,
+                            "reasoning": f"Issue in {target}",
+                        }
+                    ]
+                }
+            else:
+                data = json.loads(prompt.split("\n")[-1])
+                content = {
+                    "finding_id": data["candidate"]["finding_id"],
+                    "verdict": "confirmed",
+                    "refutation_attempt": "Confirmed in test",
+                    "calibrated_confidence": 85,
+                    "severity": "important",
+                    "pre_existing": False,
+                }
+            return httpx.Response(
+                200,
+                json={
+                    "choices": [
+                        {"finish_reason": "stop", "message": {"content": json.dumps(content)}}
+                    ],
+                    "usage": {"prompt_tokens": 100, "completion_tokens": 30},
+                },
+            )
+
+        trace: dict[str, Any] = {"errors": [], "calls": []}
+        cfg = config(max_model_len=2048, max_tokens=512, prompt_max_chars=2000)
+        assert cfg.timeout_seconds == 600
+        assert cfg.request_timeout_seconds == 120
+        assert cfg.verifier_concurrency == 8
+        async with httpx.AsyncClient(
+            transport=httpx.MockTransport(handler), event_hooks={"response": [capture_response]}
+        ) as http:
+            findings = await review_case(prepared, cfg, Settings(_env_file=None), http, trace)
+        assert trace["errors"] == []
+        assert trace["context_budget"]["batch_count"] == 2
+        assert {f.id for f in findings} == {"b1-A-1", "b2-A-1"}
+        assert {f.file for f in findings} == {"a.py", "b.py"}
 
     asyncio.run(execute())

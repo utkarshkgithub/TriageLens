@@ -18,6 +18,7 @@ from app.config import Settings
 from app.llm.prompts import AgentRole, build_finder_suffix, build_shared_prefix
 from app.llm.vllm_client import VLLMClient
 from app.pipeline.stage0 import Stage0
+from app.schemas import CleanedHunk, FinderCandidate, ReviewBundle
 from pydantic import BaseModel, SecretStr
 
 from evaluation.reviewbench.dataset import load_cases
@@ -83,6 +84,56 @@ def code_fingerprint() -> str:
     return value.hexdigest()
 
 
+def _sub_bundle(bundle: ReviewBundle, hunks: list[CleanedHunk]) -> ReviewBundle:
+    ast_chunks = [
+        c
+        for c in bundle.ast_chunks
+        if any(
+            h.file == c.file and h.line_start <= c.line_end and c.line_start <= h.line_end
+            for h in hunks
+        )
+    ]
+    sast_hints = [
+        s
+        for s in bundle.sast_hints
+        if any(
+            h.file == s.file and h.line_start <= s.line_end and s.line_start <= h.line_end
+            for h in hunks
+        )
+    ]
+    return bundle.model_copy(
+        update={"hunks": hunks, "ast_chunks": ast_chunks, "sast_hints": sast_hints}
+    )
+
+
+def _prompt_chars(bundle: ReviewBundle, roles: list[AgentRole]) -> dict[AgentRole, int]:
+    prefix = build_shared_prefix(bundle)
+    return {
+        role: len(prefix + build_finder_suffix(role, bundle.sast_hints if role == "A" else None))
+        for role in roles
+    }
+
+
+def _partition_bundle(
+    bundle: ReviewBundle, roles: list[AgentRole], char_limit: int
+) -> list[ReviewBundle]:
+    if not bundle.hunks or max(_prompt_chars(bundle, roles).values()) <= char_limit:
+        return [bundle]
+    batches: list[ReviewBundle] = []
+    current: list[CleanedHunk] = []
+    for hunk in bundle.hunks:
+        if current:
+            candidate = _sub_bundle(bundle, [*current, hunk])
+            if max(_prompt_chars(candidate, roles).values()) <= char_limit:
+                current.append(hunk)
+                continue
+            batches.append(_sub_bundle(bundle, current))
+        current = [hunk]
+    if current:
+        batches.append(_sub_bundle(bundle, current))
+    return batches
+
+
 async def review_case(
     prepared: Prepared,
     config: Experiment,
@@ -92,20 +143,19 @@ async def review_case(
 ) -> list[Prediction]:
     bundle = await Stage0(settings).run(prepared.source)
     trace["bundle"] = bundle.model_dump(mode="json")
-    prefix = build_shared_prefix(bundle)
     roles: list[AgentRole] = MODES[bundle.depth_mode] if config.mode == "multi_verified" else ["A"]
     char_limit = min(
         config.prompt_max_chars, max(1000, (config.max_model_len - config.max_tokens) * 3)
     )
+    sub_bundles = _partition_bundle(bundle, roles, char_limit) if bundle.hunks else [bundle]
     trace["context_budget"] = {
         "character_limit": char_limit,
         "policy": "existing client character heuristic, not an exact token count",
-        "finder_prompt_characters": {
-            role: len(
-                prefix + build_finder_suffix(role, bundle.sast_hints if role == "A" else None)
-            )
-            for role in roles
-        },
+        "batch_count": len(sub_bundles),
+        "finder_prompt_characters": _prompt_chars(bundle, roles),
+        "batch_max_prompt_characters": [
+            max(_prompt_chars(sub, roles).values()) for sub in sub_bundles
+        ],
     }
     if bundle.sast_status != "completed" or bundle.warnings:
         trace["errors"].extend(bundle.warnings or [f"SAST {bundle.sast_status}"])
@@ -127,9 +177,26 @@ async def review_case(
     trace["calls"] = client.records
     if not bundle.hunks:
         return []
-    batch = await run_finders(bundle, client, single=config.mode != "multi_verified")
-    trace["finder"] = batch.model_dump(mode="json")
-    trace["errors"].extend(e.code for e in batch.errors)
+    all_candidates: list[FinderCandidate] = []
+    finder_traces = []
+    for batch_index, sub in enumerate(sub_bundles):
+        batch = await run_finders(sub, client, single=config.mode != "multi_verified")
+        finder_traces.append(batch.model_dump(mode="json"))
+        trace["errors"].extend(e.code for e in batch.errors)
+        for candidate in batch.output.findings:
+            if len(sub_bundles) > 1:
+                candidate = candidate.model_copy(
+                    update={"finding_id": f"b{batch_index + 1}-{candidate.finding_id}"}
+                )
+            all_candidates.append(candidate)
+    trace["finder"] = (
+        finder_traces[0]
+        if len(finder_traces) == 1
+        else {
+            "batches": finder_traces,
+            "findings": [c.model_dump(mode="json") for c in all_candidates],
+        }
+    )
     if config.mode == "single":
         return [
             Prediction(
@@ -142,9 +209,9 @@ async def review_case(
                 score=c.confidence,
                 source=c.source_agent,
             )
-            for c in batch.output.findings
+            for c in all_candidates
         ]
-    verified = await verify_candidates(bundle, batch.output.findings, client)
+    verified = await verify_candidates(bundle, all_candidates, client)
     trace["verifier"] = verified.model_dump(mode="json")
     trace["errors"].extend(e.code for e in verified.errors)
     ranked = dedupe_rank(verified.findings)
@@ -204,7 +271,7 @@ async def run_experiment(
         vllm_max_model_len=config.max_model_len,
         vllm_max_tokens=config.max_tokens,
         prompt_max_chars=config.prompt_max_chars,
-        vllm_timeout_seconds=config.timeout_seconds,
+        vllm_timeout_seconds=config.request_timeout_seconds,
         github_publish_enabled=False,
         storage_enabled=False,
         sandbox_test_enabled=False,
@@ -213,7 +280,7 @@ async def run_experiment(
         enforce_style_diff=False,
         ast_max_lines=200,
         max_candidates_per_agent=20,
-        verifier_concurrency=4,
+        verifier_concurrency=config.verifier_concurrency,
         semgrep_timeout_seconds=5,
         semgrep_rules_path=RULES_PATH,
     )
@@ -230,6 +297,7 @@ async def run_experiment(
                 "ast_max_lines",
                 "max_candidates_per_agent",
                 "verifier_concurrency",
+                "vllm_timeout_seconds",
                 "semgrep_timeout_seconds",
                 "enforce_style_diff",
                 "sandbox_test_enabled",
