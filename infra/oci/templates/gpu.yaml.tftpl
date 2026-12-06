@@ -1,0 +1,24 @@
+#cloud-config
+write_files:
+  - path: /etc/systemd/system/triagelens-vllm.service
+    permissions: '0644'
+    content: |
+      [Unit]
+      Description=Private pinned TriageLens inference server
+      Requires=docker.service
+      After=docker.service network-online.target
+      Wants=network-online.target
+      [Service]
+      ExecStartPre=/usr/bin/nvidia-smi
+      ExecStartPre=/usr/bin/docker pull ${image}
+      ExecStart=/usr/bin/docker run --rm --name triagelens-vllm --gpus all --shm-size 4g -p 8001:8000 -v /opt/triagelens-models:/root/.cache/huggingface ${image} --model ${model} --revision ${revision} --max-model-len ${max_model_len} --enable-prefix-caching --gpu-memory-utilization 0.90
+      ExecStop=/usr/bin/docker stop triagelens-vllm
+      Restart=on-failure
+      RestartSec=30
+      TimeoutStartSec=30min
+      [Install]
+      WantedBy=multi-user.target
+runcmd:
+  - [mkdir, -p, /opt/triagelens-models]
+  - [systemctl, daemon-reload]
+  - [systemctl, enable, --now, triagelens-vllm.service]

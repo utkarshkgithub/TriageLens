@@ -22,3 +22,12 @@ npm-debug.log*
 frontend/test-results/
 frontend/playwright-report/
 frontend/.sites-runtime/
+
+# Local evaluation inputs, traces, and Terraform state.
+evaluation/work/
+evaluation/runs/
+infra/oci/.terraform/
+infra/oci/*.tfstate*
+infra/oci/*.tfplan
+infra/oci/*.tfvars
+infra/oci/crash.log

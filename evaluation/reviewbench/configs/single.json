@@ -1,0 +1,14 @@
+{
+  "name": "single-development",
+  "mode": "single",
+  "split": "development",
+  "model": "Qwen/Qwen3-8B-AWQ",
+  "model_revision": "REPLACE_WITH_SERVED_MODEL_REVISION",
+  "training_data_note": "Untouched weights; public benchmark exposure is unknown",
+  "repeats": 3,
+  "threshold": 80,
+  "case_ids": [
+    "brianc_node-postgres_3650-b922f0dd",
+    "nipoppy_nipoppy_964-9421a714"
+  ]
+}

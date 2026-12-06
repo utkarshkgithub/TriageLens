@@ -1,0 +1,65 @@
+#cloud-config
+package_update: true
+packages:
+  - git
+  - python3-venv
+  - ca-certificates
+  - curl
+  - unattended-upgrades
+users:
+  - default
+  - name: evaluator
+    system: true
+    shell: /bin/bash
+    homedir: /opt/triagelens
+    lock_passwd: true
+write_files:
+  - path: /etc/systemd/system/triagelens-eval.service
+    permissions: '0644'
+    content: |
+      [Unit]
+      Description=TriageLens reproducible evaluation
+      Wants=network-online.target
+      After=network-online.target
+      ConditionPathExists=/etc/triagelens/evaluation.env
+      ConditionPathExists=/opt/triagelens/checkout/infra/oci/run-benchmark.sh
+      [Service]
+      Type=oneshot
+      User=evaluator
+      Group=evaluator
+      EnvironmentFile=/etc/triagelens/evaluation.env
+      WorkingDirectory=/opt/triagelens/checkout
+      ExecStart=/bin/bash /opt/triagelens/checkout/infra/oci/run-benchmark.sh
+      UMask=0077
+      NoNewPrivileges=true
+      PrivateTmp=true
+      ProtectSystem=strict
+      ProtectHome=true
+      ReadWritePaths=/opt/triagelens
+      TimeoutStartSec=8h
+      MemoryMax=10G
+      CPUQuota=180%
+      [Install]
+      WantedBy=multi-user.target
+  - path: /etc/systemd/system/triagelens-eval.timer
+    permissions: '0644'
+    content: |
+      [Unit]
+      Description=Periodic development benchmark, opt in only
+      [Timer]
+      OnCalendar=${schedule}
+      Persistent=false
+      RandomizedDelaySec=300
+      Unit=triagelens-eval.service
+      [Install]
+      WantedBy=timers.target
+runcmd:
+  - [install, -d, -m, '0750', -o, evaluator, -g, evaluator, /opt/triagelens]
+  - [install, -d, -m, '0750', -o, root, -g, evaluator, /etc/triagelens]
+  - [python3, -m, venv, /opt/triagelens/bootstrap]
+  - [/opt/triagelens/bootstrap/bin/pip, install, 'uv==0.9.18']
+  - [chown, '-R', 'evaluator:evaluator', /opt/triagelens]
+  - [systemctl, daemon-reload]
+%{ if enable_schedule ~}
+  - [systemctl, enable, --now, triagelens-eval.timer]
+%{ endif ~}

@@ -1,0 +1,12 @@
+{
+  "name": "sast-development",
+  "mode": "sast",
+  "repeats": 3,
+  "split": "development",
+  "model_revision": "not-applicable",
+  "training_data_note": "Deterministic local rules, no model inference",
+  "case_ids": [
+    "brianc_node-postgres_3650-b922f0dd",
+    "nipoppy_nipoppy_964-9421a714"
+  ]
+}

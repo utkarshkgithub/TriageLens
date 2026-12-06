@@ -1,5 +1,9 @@
 # Brick 2 evaluation
 
+For the separate real-PR, finding-level benchmark and repeatable experiments, see
+[the ReviewBench evaluator](reviewbench/README.md). Oracle Cloud infrastructure is documented
+in [infra/oci](../infra/oci/README.md). The original split and formulas below remain unchanged.
+
 The scripts require a running, untouched base 8B vLLM server. They never generate fake baseline
 metrics from fixtures. The committed split is prepared; live inference results are not present yet.
 

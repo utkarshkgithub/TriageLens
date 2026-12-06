@@ -1,0 +1,16 @@
+region              = "REPLACE_WITH_REGION"
+tenancy_ocid        = "ocid1.tenancy.REPLACE"
+compartment_ocid    = "ocid1.compartment.REPLACE"
+availability_domain = "REPLACE_WITH_FULL_AD_NAME"
+runner_image_ocid   = "ocid1.image.REPLACE_WITH_ARM_UBUNTU_24_04_IMAGE"
+ssh_public_key      = "ssh-ed25519 REPLACE_WITH_PUBLIC_KEY"
+admin_cidr          = "203.0.113.10/32"
+
+# CPU runner calls an existing endpoint by default. No GPU is created.
+enable_gpu      = false
+enable_schedule = false
+
+# Optional GPU: use a GPU-ready image with driver, Docker and NVIDIA toolkit.
+# gpu_image_ocid = "ocid1.image.REPLACE_WITH_GPU_IMAGE"
+# vllm_image     = "vllm/vllm-openai@sha256:REPLACE_WITH_VERIFIED_DIGEST"
+# model_revision = "REPLACE_WITH_40_CHARACTER_MODEL_COMMIT_SHA"
