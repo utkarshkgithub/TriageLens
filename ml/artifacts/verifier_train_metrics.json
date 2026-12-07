@@ -1,0 +1,170 @@
+{
+  "adapter_name": "verifier-lora",
+  "task": "verifier",
+  "base_model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+  "model_revision": "c03e6d358207e414f1eca0bb1891e29f1db0e242",
+  "load_in_4bit": false,
+  "r": 16,
+  "lora_alpha": 16,
+  "learning_rate": 8e-05,
+  "train_examples": 1090,
+  "val_examples": 122,
+  "adapter_bytes": 92228827,
+  "adapter_mb": 87.96,
+  "val_raw_json_valid_count": 121,
+  "val_schema_valid_count": 121,
+  "val_total": 122,
+  "val_json_validity_pct": 99.18,
+  "val_schema_validity_pct": 99.18,
+  "val_failures": [
+    {
+      "uid": "prime-val-safe-410380:refuted",
+      "error": "1 validation error for VerifierOutput\n  Invalid JSON: expected `,` or `}` at line 1 column 161 [type=json_invalid, input_value='{\"finding_id\":\"f-1\",\"ver...\",\"pre_existing\":false}', input_type=str]\n    For further informa",
+      "completion_tail": "e code includes a null pointer check (`if (buf->bh_curr == NULL || buf->bh_curr->b_str == NULL)\") before accessing `buf->bh_curr->b_str`, preventing potential crashes.\",\"calibrated_confidence\":11,\"severity\":\"important\",\"pre_existing\":false}",
+      "completion_head": "{\"finding_id\":\"f-1\",\"verdict\":\"refuted\",\"refutation_attempt\":\"The code includes a null pointer check (`if (buf->bh_curr == NULL || buf->bh_curr->b_str == NULL)\") before accessing `buf->bh_curr->b_str`, preventing potential crashes.\",\"calibr"
+    }
+  ],
+  "val_confirmed_acc_pct": 50.0,
+  "val_refuted_acc_pct": 84.48,
+  "val_uncertain_acc_pct": 0.0,
+  "val_verdict_counts": {
+    "confirmed_total": 52,
+    "confirmed_correct": 26,
+    "refuted_total": 58,
+    "refuted_correct": 49,
+    "uncertain_total": 12,
+    "uncertain_correct": 0
+  },
+  "step_losses": [
+    {
+      "step": 5,
+      "loss": 1.6393861770629883
+    },
+    {
+      "step": 10,
+      "loss": 1.3807433128356934
+    },
+    {
+      "step": 15,
+      "loss": 0.935698127746582
+    },
+    {
+      "step": 20,
+      "loss": 0.7273321151733398
+    },
+    {
+      "step": 25,
+      "loss": 0.6880880355834961
+    },
+    {
+      "step": 30,
+      "loss": 0.5937694072723388
+    },
+    {
+      "step": 35,
+      "loss": 0.5742779731750488
+    },
+    {
+      "step": 40,
+      "loss": 0.5109620571136475
+    },
+    {
+      "step": 45,
+      "loss": 0.5036087989807129
+    },
+    {
+      "step": 50,
+      "loss": 0.5578572273254394
+    },
+    {
+      "step": 55,
+      "loss": 0.48113284111022947
+    },
+    {
+      "step": 60,
+      "loss": 0.4903406143188477
+    },
+    {
+      "step": 65,
+      "loss": 0.46200952529907224
+    },
+    {
+      "step": 70,
+      "loss": 0.4596872806549072
+    },
+    {
+      "step": 75,
+      "loss": 0.4614954948425293
+    },
+    {
+      "step": 80,
+      "loss": 0.41822638511657717
+    },
+    {
+      "step": 85,
+      "loss": 0.5031617164611817
+    },
+    {
+      "step": 90,
+      "loss": 0.37345783710479735
+    },
+    {
+      "step": 95,
+      "loss": 0.42113685607910156
+    },
+    {
+      "step": 100,
+      "loss": 0.42457103729248047
+    },
+    {
+      "step": 105,
+      "loss": 0.3533476829528809
+    },
+    {
+      "step": 110,
+      "loss": 0.36342434883117675
+    },
+    {
+      "step": 115,
+      "loss": 0.36806955337524416
+    },
+    {
+      "step": 120,
+      "loss": 0.3872631549835205
+    },
+    {
+      "step": 125,
+      "loss": 0.36452178955078124
+    },
+    {
+      "step": 130,
+      "loss": 0.38894264698028563
+    },
+    {
+      "step": 135,
+      "loss": 0.406667423248291
+    }
+  ],
+  "eval_losses": [
+    {
+      "step": 50,
+      "eval_loss": 0.49300047755241394
+    },
+    {
+      "step": 100,
+      "eval_loss": 0.42134639620780945
+    },
+    {
+      "step": 138,
+      "eval_loss": 0.41234463453292847
+    }
+  ],
+  "epoch_averages": [
+    0.73425,
+    0.40671
+  ],
+  "start_window_loss": 0.99417,
+  "end_window_loss": 0.37981,
+  "has_nan": false,
+  "loss_monotonically_decreasing": true
+}

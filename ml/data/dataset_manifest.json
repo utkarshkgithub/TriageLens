@@ -1,0 +1,42 @@
+{
+  "finder_train": 1198,
+  "finder_val": 130,
+  "finder_clean_ratio": 0.4399,
+  "finder_sources": {
+    "mahdin70": 221,
+    "primevul_paired": 298,
+    "cvefixes": 318,
+    "synthetic_rule_d": 48,
+    "code_security": 140,
+    "github_codereview": 173
+  },
+  "finder_roles": {
+    "A": 1070,
+    "C": 28,
+    "B": 80,
+    "D": 20
+  },
+  "finder_exts": {
+    "c": 723,
+    "py": 161,
+    "go": 20,
+    "ts": 78,
+    "cpp": 73,
+    "java": 55,
+    "js": 88
+  },
+  "verifier_train": 1090,
+  "verifier_val": 122,
+  "verifier_verdicts": {
+    "refuted": 530,
+    "confirmed": 450,
+    "uncertain": 110
+  },
+  "verifier_sources": {
+    "primevul_paired": 518,
+    "mahdin70": 152,
+    "cvefixes": 186,
+    "github_codereview": 80,
+    "code_security": 154
+  }
+}
