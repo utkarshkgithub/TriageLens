@@ -78,11 +78,7 @@ def select_predicted_cwe(result: Any) -> tuple[int, str | None, bool]:
     eligible = [f for f in result.findings if f.verification.verdict != "refuted"]
     best = max(eligible, key=lambda f: f.verification.calibrated_confidence, default=None)
     top_cwe = max(
-        (
-            f
-            for f in eligible
-            if f.candidate.cwe_id and f.verification.calibrated_confidence >= 80
-        ),
+        (f for f in eligible if f.candidate.cwe_id and f.verification.calibrated_confidence >= 80),
         key=lambda f: f.verification.calibrated_confidence,
         default=best,
     )
@@ -94,80 +90,94 @@ def select_predicted_cwe(result: Any) -> tuple[int, str | None, bool]:
 
 
 async def evaluate(
-    cases: list[EvaluationCase], settings: Settings, single: bool
+    cases: list[EvaluationCase],
+    settings: Settings,
+    single: bool,
+    *,
+    concurrency: int = 8,
 ) -> tuple[list[EvaluationPrediction], list[dict[str, Any]], dict[str, Any]]:
-    rows: list[EvaluationPrediction] = []
-    errors: list[dict[str, Any]] = []
-    async with httpx.AsyncClient(timeout=settings.vllm_timeout_seconds) as http:
+    async with httpx.AsyncClient(
+        timeout=settings.vllm_timeout_seconds, follow_redirects=True
+    ) as http:
         key = settings.vllm_api_key.get_secret_value()
         response = await http.get(
             settings.vllm_base_url.rstrip("/") + "/models",
             headers={"Authorization": f"Bearer {key}"} if key else {},
         )
         response.raise_for_status()
-        served = next((m for m in response.json()["data"] if m["id"] == settings.vllm_model), None)
+        served_map = {m["id"]: m for m in response.json()["data"]}
+        served = served_map.get(settings.vllm_model)
         if served is None:
             raise ValueError("Configured base model is not served by the endpoint")
+        if settings.lora_enabled:
+            required = ("finder-lora",) if single else ("finder-lora", "verifier-lora")
+            for adapter_id in required:
+                if adapter_id not in served_map:
+                    raise ValueError(f"Configured LoRA adapter '{adapter_id}' is not served")
         stage0 = Stage0(settings)
         orchestrator = ReviewOrchestrator(stage0, VLLMClient(settings, http))
-        for index, case in enumerate(cases):
-            start = time.perf_counter()
-            bundle = await stage0.run(case.source)
-            if bundle.sast_status != "completed":
-                sast_error = InferenceError(
-                    stage="finder",
-                    role="stage0",
-                    code="invalid_output",
-                    message=f"Deterministic SAST scan status: {bundle.sast_status}",
-                )
-                row = EvaluationPrediction(
-                    id=case.id,
-                    vulnerable=case.vulnerable,
-                    cwe_ids=case.cwe_ids,
-                    score=0,
-                    predicted_cwe=None,
-                    latency_ms=(time.perf_counter() - start) * 1000,
-                    calls=0,
-                    valid_calls=0,
-                    errors=[sast_error],
-                )
-                rows.append(row)
-                errors.append(
-                    {
+        semaphore = asyncio.Semaphore(max(1, concurrency))
+
+        async def run_one(
+            index: int, case: EvaluationCase
+        ) -> tuple[EvaluationPrediction, dict[str, Any] | None]:
+            async with semaphore:
+                start = time.perf_counter()
+                bundle = await stage0.run(case.source)
+                if bundle.sast_status != "completed":
+                    sast_error = InferenceError(
+                        stage="finder",
+                        role="stage0",
+                        code="invalid_output",
+                        message=f"Deterministic SAST scan status: {bundle.sast_status}",
+                    )
+                    row = EvaluationPrediction(
+                        id=case.id,
+                        vulnerable=case.vulnerable,
+                        cwe_ids=case.cwe_ids,
+                        score=0,
+                        predicted_cwe=None,
+                        latency_ms=(time.perf_counter() - start) * 1000,
+                        calls=0,
+                        valid_calls=0,
+                        errors=[sast_error],
+                    )
+                    sast_err = {
                         "id": case.id,
                         "kind": "runtime_error",
                         "prediction": row.model_dump(),
                         "review": None,
                     }
+                    print(
+                        f"{index + 1}/{len(cases)} {case.id} sast={bundle.sast_status}",
+                        flush=True,
+                    )
+                    return row, sast_err
+                result = await orchestrator.review(bundle, single=single)
+                score, predicted_cwe, verifier_refuted = select_predicted_cwe(result)
+                valid = result.telemetry.inference_valid_calls
+                row = EvaluationPrediction(
+                    id=case.id,
+                    vulnerable=case.vulnerable,
+                    cwe_ids=case.cwe_ids,
+                    score=score,
+                    predicted_cwe=predicted_cwe,
+                    latency_ms=(time.perf_counter() - start) * 1000,
+                    calls=valid + len(result.errors),
+                    valid_calls=valid,
+                    verifier_refuted=verifier_refuted,
+                    verifier_attempts=result.telemetry.verifier_attempts,
+                    verifier_refutations=result.telemetry.verifier_refutations,
+                    errors=result.errors,
                 )
-                print(f"{index + 1}/{len(cases)} {case.id} sast={bundle.sast_status}", flush=True)
-                continue
-            result = await orchestrator.review(bundle, single=single)
-            score, predicted_cwe, verifier_refuted = select_predicted_cwe(result)
-            valid = result.telemetry.inference_valid_calls
-            row = EvaluationPrediction(
-                id=case.id,
-                vulnerable=case.vulnerable,
-                cwe_ids=case.cwe_ids,
-                score=score,
-                predicted_cwe=predicted_cwe,
-                latency_ms=(time.perf_counter() - start) * 1000,
-                calls=valid + len(result.errors),
-                valid_calls=valid,
-                verifier_refuted=verifier_refuted,
-                verifier_attempts=result.telemetry.verifier_attempts,
-                verifier_refutations=result.telemetry.verifier_refutations,
-                errors=result.errors,
-            )
-            rows.append(row)
-            wrong = bool(row.score >= 80) != case.vulnerable
-            if (
-                wrong
-                or result.errors
-                or (case.vulnerable and row.predicted_cwe not in case.cwe_ids)
-            ):
-                errors.append(
-                    {
+                wrong = bool(row.score >= 80) != case.vulnerable
+                err: dict[str, Any] | None = None
+                if (
+                    wrong
+                    or result.errors
+                    or (case.vulnerable and row.predicted_cwe not in case.cwe_ids)
+                ):
+                    err = {
                         "id": case.id,
                         "kind": "runtime_error"
                         if result.errors
@@ -179,8 +189,12 @@ async def evaluate(
                         "prediction": row.model_dump(),
                         "review": result.model_dump(mode="json"),
                     }
-                )
-            print(f"{index + 1}/{len(cases)} {case.id}", flush=True)
+                print(f"{index + 1}/{len(cases)} {case.id}", flush=True)
+                return row, err
+
+        outcomes = await asyncio.gather(*(run_one(i, c) for i, c in enumerate(cases)))
+    rows = [row for row, _ in outcomes]
+    errors = [err for _, err in outcomes if err is not None]
     return rows, errors, served
 
 
@@ -203,7 +217,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--split", type=Path, required=True)
     parser.add_argument("--mode", choices=["single_agent", "multi_agent"], required=True)
-    parser.add_argument("--model-profile", choices=["base_8b"], default="base_8b")
+    parser.add_argument("--model-profile", choices=["base_8b", "lora_8b"], default="base_8b")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--errors-out", type=Path, required=True)
     args = parser.parse_args()
@@ -215,12 +229,21 @@ def main() -> None:
     if args.out.exists() or args.errors_out.exists():
         raise ValueError("Refusing to overwrite evaluation results")
     settings = evaluation_settings()
-    if settings.lora_enabled:
+    if args.model_profile == "base_8b" and settings.lora_enabled:
         raise ValueError("Base baseline requires LORA_ENABLED=false")
-    rows, errors, served = asyncio.run(evaluate(cases, settings, args.mode == "single_agent"))
-    if any(r.errors for r in rows):
+    if args.model_profile == "lora_8b" and not settings.lora_enabled:
+        raise ValueError("LoRA evaluation requires LORA_ENABLED=true")
+    rows, errors, served = asyncio.run(
+        evaluate(
+            cases,
+            settings,
+            args.mode == "single_agent",
+            concurrency=6 if args.mode == "single_agent" else 4,
+        )
+    )
+    if any(e.code in {"http", "timeout"} or e.role == "stage0" for r in rows for e in r.errors):
         raise RuntimeError(
-            "Inference failures occurred; baseline was not frozen. Fix endpoint and rerun."
+            "Inference transport failures occurred; baseline was not frozen. Fix endpoint and rerun."
         )
     report = {
         **metrics(rows),

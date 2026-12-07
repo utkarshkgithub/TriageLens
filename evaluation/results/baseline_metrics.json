@@ -1,0 +1,2977 @@
+{
+  "tp": 30,
+  "fp": 6,
+  "fn": 78,
+  "tn": 66,
+  "precision": 0.8333333333333334,
+  "recall": 0.2777777777777778,
+  "f1": 0.4166666666666667,
+  "fpr": 0.08333333333333333,
+  "cwe_accuracy": 0.06481481481481481,
+  "json_validity_pct": 98.78419452887537,
+  "p50_latency_ms": 17027.34001800127,
+  "p95_latency_ms": 27405.8598200063,
+  "verifier_specificity": 0.0,
+  "threshold_curve": {
+    "40": {
+      "tp": 81,
+      "fp": 41,
+      "fn": 27,
+      "tn": 31,
+      "precision": 0.6639344262295082,
+      "recall": 0.75,
+      "f1": 0.7043478260869565,
+      "fpr": 0.5694444444444444
+    },
+    "60": {
+      "tp": 77,
+      "fp": 40,
+      "fn": 31,
+      "tn": 32,
+      "precision": 0.6581196581196581,
+      "recall": 0.7129629629629629,
+      "f1": 0.6844444444444444,
+      "fpr": 0.5555555555555556
+    },
+    "80": {
+      "tp": 30,
+      "fp": 6,
+      "fn": 78,
+      "tn": 66,
+      "precision": 0.8333333333333334,
+      "recall": 0.2777777777777778,
+      "f1": 0.4166666666666667,
+      "fpr": 0.08333333333333333
+    },
+    "90": {
+      "tp": 14,
+      "fp": 2,
+      "fn": 94,
+      "tn": 70,
+      "precision": 0.875,
+      "recall": 0.12962962962962962,
+      "f1": 0.22580645161290322,
+      "fpr": 0.027777777777777776
+    }
+  },
+  "dataset_hash": "2f659a8b4d78c51e75493942d0c71e14bb78e15d92b5155645212191801bae85",
+  "dataset_size": 180,
+  "model_profile": "base_8b",
+  "mode": "multi_agent",
+  "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+  "server_model": {
+    "id": "Qwen/Qwen2.5-Coder-7B-Instruct",
+    "object": "model",
+    "created": 1796585367,
+    "owned_by": "vllm",
+    "root": "Qwen/Qwen2.5-Coder-7B-Instruct",
+    "parent": null,
+    "max_model_len": 32768,
+    "permission": [
+      {
+        "id": "modelperm-b086c438df30eb5c",
+        "object": "model_permission",
+        "created": 1796585367,
+        "allow_create_engine": false,
+        "allow_sampling": true,
+        "allow_logprobs": true,
+        "allow_search_indices": false,
+        "allow_view": true,
+        "allow_fine_tuning": false,
+        "organization": "*",
+        "group": null,
+        "is_blocking": false
+      }
+    ]
+  },
+  "schema_mode": "response_format",
+  "evaluation_script_hash": "5ada293614afe30a2b1353a18121f38ea0a75f083e870354770b1f5da9df6655",
+  "metric_formula_hash": "6baf95b31b5d364bb454451b171d30a5e407c964167ea2ccf7aa7d868011196e",
+  "metric_scope": "sample-level classification; CWE top-1 across all positives",
+  "predictions": [
+    {
+      "id": "b186f5f4d9244649e22c04fd",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-190"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1103.1501190009294,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "1e988b24cac4aa8cdf612927",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-190"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 2000.5197699938435,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "c9650b1459b9d6a8781ce0e3",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-401"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1172.6470660069026,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "f0c0b28f3a6f98208f21712c",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-401"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1148.750503998599,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "bf39b08d686d68ee7dc1806f",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-476"
+      ],
+      "score": 70,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 16234.393156002625,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "9fd320f8746191b50a68b364",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-476"
+      ],
+      "score": 70,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 18058.194270008244,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "4a4f2f08d5f634b23c5cb8c0",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-617"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1245.1428460044554,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "ca4a5cbda55295c4c92ca0da",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-617"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 24308.69760499627,
+      "calls": 3,
+      "valid_calls": 3,
+      "verifier_refuted": false,
+      "verifier_attempts": 2,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "6b6379791c64da67f09854b2",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-476"
+      ],
+      "score": 70,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 19996.60400301218,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "2398437e779d28cf72930401",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-476"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 17276.89058899705,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "2ea8eafae2745785d0161eac",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-617"
+      ],
+      "score": 70,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 18100.466923002386,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "def9496172a4bb28a5224a52",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-617"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1105.617847002577,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "af16765d18204f0aaa083c33",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-287"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 18030.14581599564,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "ee54af0710c8f48508f84034",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-287"
+      ],
+      "score": 70,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 21047.610092005925,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "31a2dc18f8f7573064d8e74c",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-190"
+      ],
+      "score": 79,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 25817.34051500098,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "1e7aeffa88f922c4142cb55d",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-190"
+      ],
+      "score": 70,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 17043.309296001098,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "624c322aab5afbdb85f84934",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-909"
+      ],
+      "score": 50,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 16527.977656005532,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "4f89cb0e898c0811dc58077e",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-909"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1127.0073469931958,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "7e0edfc60f782cc01e047ab9",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-401"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 7892.415575013729,
+      "calls": 1,
+      "valid_calls": 0,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": [
+        {
+          "stage": "finder",
+          "role": "A",
+          "code": "invalid_output",
+          "message": "Finder returned a location outside the reviewed diff"
+        }
+      ]
+    },
+    {
+      "id": "1b31fc4fdc8d7ff0ee46c2bd",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-401"
+      ],
+      "score": 70,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 14826.98194301338,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "a4b4ba7fbd091ae3bf512e09",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-125"
+      ],
+      "score": 80,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 16180.379649013048,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "d6442c0919ff168efe887b06",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-125"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 18089.80623500247,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "3e909918b0ace48fad67373c",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-476"
+      ],
+      "score": 70,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 18360.946718006744,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "57a758a6eeacbd5ba62adeb5",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-476"
+      ],
+      "score": 79,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 19672.7305240056,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "dd2107f9acd40bac531b446d",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-354"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 22267.070279995096,
+      "calls": 1,
+      "valid_calls": 0,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": [
+        {
+          "stage": "finder",
+          "role": "A",
+          "code": "invalid_output",
+          "message": "Finder returned a location outside the reviewed diff"
+        }
+      ]
+    },
+    {
+      "id": "7e167d793bc6d38cd72f8db0",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-354"
+      ],
+      "score": 85,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 33492.91327899846,
+      "calls": 4,
+      "valid_calls": 4,
+      "verifier_refuted": false,
+      "verifier_attempts": 3,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "903e69724ea71ba6a74e1004",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-476"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1181.0074789973442,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "55946bf3502aa4e6f1921e14",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-476"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1151.6354890045477,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "de8e7793570d7c0237970457",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-787"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 52273.36911900784,
+      "calls": 7,
+      "valid_calls": 6,
+      "verifier_refuted": false,
+      "verifier_attempts": 5,
+      "verifier_refutations": 0,
+      "errors": [
+        {
+          "stage": "finder",
+          "role": "B",
+          "code": "invalid_output",
+          "message": "Finder returned a location outside the reviewed diff"
+        }
+      ]
+    },
+    {
+      "id": "e844a3521b9157f0cefa9ede",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-787"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 31054.85119399964,
+      "calls": 6,
+      "valid_calls": 6,
+      "verifier_refuted": false,
+      "verifier_attempts": 4,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "686d2634f7267d15278cbf4f",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-369"
+      ],
+      "score": 70,
+      "predicted_cwe": "CWE-787",
+      "latency_ms": 18978.481684011058,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "dea298a440faa8bbf0cd5dde",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-369"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1193.2600299915066,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "d0a59e7c5662f841333fe7e8",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-617"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 19960.553391996655,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "cdf55a04ba9e39ac1854a0b4",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-617"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 15669.416824006476,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "7be2a4ae88b100a900a9d540",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-120"
+      ],
+      "score": 50,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 16933.526192005957,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "dc45c5f2e84da6c8b9d49a19",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-120"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 20075.988324999344,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "693657201e90a517ae143e22",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-416"
+      ],
+      "score": 79,
+      "predicted_cwe": "CWE-190",
+      "latency_ms": 18058.936525994795,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "e803ad265fdfd00464efd2b2",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-416"
+      ],
+      "score": 50,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 16646.90962599707,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "df55f0437c63ad2aa4808602",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-415"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1328.385041008005,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "0cac7153e094996cb818a1e7",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-415"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1333.8638140121475,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "07728358bd15412b28a3bab5",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-862"
+      ],
+      "score": 70,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 19524.213814991526,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "250897c3aef22d9984c85759",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-862"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1178.7906380050117,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "a194f19dd685237caaf4d2c5",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-617"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 18256.295718994807,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "175ddc8f6802cb7d4565a775",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-617"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1185.1724269945407,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "86288d25b348fecd1fc2e862",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-754"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 18264.416413003346,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "8307af777f2d48040b7d2b62",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-754"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1119.3007129913894,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "f5d90d0e5baa2d9073b8b9bb",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-843"
+      ],
+      "score": 79,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 16779.658993997145,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "15c8c4143eb140ece590886f",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-843"
+      ],
+      "score": 79,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 16401.031528992462,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "8cea2bf1e61e760de51a8c07",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-295"
+      ],
+      "score": 70,
+      "predicted_cwe": "CWE-787",
+      "latency_ms": 23394.761610004934,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "7966409b805cd9d07124b96d",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-295"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1138.9718459977303,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "80eba03ab2379c80211cbe61",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-362"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-787",
+      "latency_ms": 26167.44799099979,
+      "calls": 3,
+      "valid_calls": 3,
+      "verifier_refuted": false,
+      "verifier_attempts": 2,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "3a1865349693934a24a859d6",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-362"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-787",
+      "latency_ms": 27496.546802998637,
+      "calls": 3,
+      "valid_calls": 3,
+      "verifier_refuted": false,
+      "verifier_attempts": 2,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "ee39edad8a5a7bc8c2ba9b8f",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-125"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 48437.94156900549,
+      "calls": 5,
+      "valid_calls": 5,
+      "verifier_refuted": false,
+      "verifier_attempts": 4,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "8d55bcf3c1b6ed1e0b8fd786",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-125"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 2083.9329059963347,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "387132a32a6167997a169139",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-476"
+      ],
+      "score": 80,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 17036.86644800473,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "53b82d305faa1ce9dce2e444",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-476"
+      ],
+      "score": 85,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 17027.34001800127,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "fc6553084db42f789dba8788",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-787"
+      ],
+      "score": 70,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 16389.817243005382,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "0c835338c316c5c6590c4d11",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-787"
+      ],
+      "score": 79,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 16650.202228003764,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "35b29f2d2df2cd4f3b8dd167",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-617"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 18988.933660002658,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "b8896aab12a857696028df56",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-617"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 18797.370319007314,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "018f2541099ca706222c61f2",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-190"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-190",
+      "latency_ms": 20844.222971994895,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "015afbda85704b1691c89de8",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-190"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-190",
+      "latency_ms": 21722.668129004887,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "f993c2ea812b163dcc56f795",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-476"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1236.0487400001148,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "51ad27d07dc8ae5305595483",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-476"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1128.9864819991635,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "fa99079219833a3d64d64ec2",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-908"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1139.4871629890986,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "8c715038be5d82f8e5edae23",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-908"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1119.5958719908958,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "5ed91e753441012f8f2fcc2e",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-476"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 24812.358242008486,
+      "calls": 3,
+      "valid_calls": 3,
+      "verifier_refuted": false,
+      "verifier_attempts": 2,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "0501902cbec79397ed574997",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-476"
+      ],
+      "score": 80,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 25968.826707001426,
+      "calls": 3,
+      "valid_calls": 3,
+      "verifier_refuted": false,
+      "verifier_attempts": 2,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "2be7ffcdceab39df56d0bd0a",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-843"
+      ],
+      "score": 79,
+      "predicted_cwe": "CWE-787",
+      "latency_ms": 18916.904464989784,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "83c7a60199016c4f59cf221a",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-843"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-787",
+      "latency_ms": 18674.49158000818,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "c0258b8af4a131ab25745bf7",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-125"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 17913.88433201064,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "d8d7bada16ff742d1e39bd2e",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-125"
+      ],
+      "score": 70,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 18208.00749899354,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "58ace4d170b54cfeef05d170",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-787"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 28492.594249008107,
+      "calls": 3,
+      "valid_calls": 3,
+      "verifier_refuted": false,
+      "verifier_attempts": 2,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "7928cc09b087fd42a3c9fb1a",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-787"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 31741.940406005597,
+      "calls": 3,
+      "valid_calls": 3,
+      "verifier_refuted": false,
+      "verifier_attempts": 2,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "253b7887a2aeaed5de5d8951",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-20"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1199.6840040083043,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "299fc4b069cce2fb4be91a49",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-20"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1154.7544469940476,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "dd1d4d0a1bdafbf3e4c21ac5",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-400"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-89",
+      "latency_ms": 27405.8598200063,
+      "calls": 3,
+      "valid_calls": 3,
+      "verifier_refuted": false,
+      "verifier_attempts": 2,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "e470661eef52d2423af89165",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-400"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 2587.763072006055,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "f4f389ed5302d8696529d785",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-415"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-120",
+      "latency_ms": 26246.39696200029,
+      "calls": 3,
+      "valid_calls": 3,
+      "verifier_refuted": false,
+      "verifier_attempts": 2,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "3fbabc9c14bc7b8281920452",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-415"
+      ],
+      "score": 79,
+      "predicted_cwe": "CWE-120",
+      "latency_ms": 25693.837854996673,
+      "calls": 3,
+      "valid_calls": 3,
+      "verifier_refuted": false,
+      "verifier_attempts": 2,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "48e8c80081db1b0edad1af04",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-843"
+      ],
+      "score": 70,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 13652.07160000864,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "c5088a85adfedb8f1f1b722b",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-843"
+      ],
+      "score": 70,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 17086.5842350031,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "ea3175e4f567ab116a9259d7",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-415"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 26094.11733401066,
+      "calls": 3,
+      "valid_calls": 3,
+      "verifier_refuted": false,
+      "verifier_attempts": 2,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "a8dcd1ac34e50f4f52eb65c4",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-415"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 25794.5478969923,
+      "calls": 3,
+      "valid_calls": 3,
+      "verifier_refuted": false,
+      "verifier_attempts": 2,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "75801786c0bc193274950921",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-190"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1265.6700539955636,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "46ef07bd3180b25b388f2f51",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-190"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 16288.618455000687,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "a483dfd862ac65953148bb24",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-125"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1299.6226420073071,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "2dc95776b0d4542eb3d268d2",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-125"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 19360.817298002075,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "7fb168dc36642b21dc003977",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-276"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1150.3400029905606,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "ed64e6404988cdcc40f6ab16",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-276"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1137.458079989301,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "fd45c518f3b3d074bd36c278",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-617"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-480",
+      "latency_ms": 20503.99862800259,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "841f5cae0d48157c19a6dc10",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-617"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-480",
+      "latency_ms": 18411.570973999915,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "b4e521da2100a0a74b77256a",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-190"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 9777.023104004911,
+      "calls": 1,
+      "valid_calls": 0,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": [
+        {
+          "stage": "finder",
+          "role": "A",
+          "code": "invalid_output",
+          "message": "Finder returned a location outside the reviewed diff"
+        }
+      ]
+    },
+    {
+      "id": "f8c4e3fa4c29c333415468f9",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-190"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1199.2790890071774,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "d20a9f9f3b8de82dc8fa9e8d",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-134"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-120",
+      "latency_ms": 17143.768780995742,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "ba773d4553fb7fb71fe33f9a",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-134"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1176.2649009906454,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "82f86fcfbc6fbc87ba7cd8ab",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-476"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 19130.97245300014,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "940af2ead536f1341f843b1f",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-476"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1077.3507800040534,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "409883380a0ff22ac9b45248",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-190"
+      ],
+      "score": 70,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 19894.064242005697,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "6e0cf360b2b085fd815b7d78",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-190"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1131.938573991647,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "ad8abd52535aabc6faece825",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-190"
+      ],
+      "score": 70,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 15518.279069001437,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "c89a614bd09c12b249a6c4e1",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-190"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1199.6313170093345,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "8b9d61ec6f4fc02f8c9c7349",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-369"
+      ],
+      "score": 70,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 16586.26180900319,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "ea60305439d96267c4874d3a",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-369"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1113.0314399924828,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "9121a4cb8115fb051268c327",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-190"
+      ],
+      "score": 70,
+      "predicted_cwe": "CWE-190",
+      "latency_ms": 20523.807161996956,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "4dbbb78ae8747247eaa17928",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-190"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-190",
+      "latency_ms": 22504.690985995694,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "cc352d5dcf07e4522552d994",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-476"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-416",
+      "latency_ms": 18399.198280996643,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "2549fff1739b7114513ca3db",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-476"
+      ],
+      "score": 70,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 18642.426147998776,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "62f4b050ad7bb674891fad89",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-476"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1526.0176419978961,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "12e63559d9f56ff524f23953",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-476"
+      ],
+      "score": 70,
+      "predicted_cwe": "CWE-787",
+      "latency_ms": 17933.032827000716,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "1c2c51634e22c3069c94732e",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-476"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1280.0760170066496,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "e612f1af170117f9f49d7785",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-476"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1279.1209369897842,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "1c68772405fd9ff9c44064f9",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-119"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-120",
+      "latency_ms": 16161.129218991846,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "e75938ae0cd4fe1200fd9799",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-119"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-190",
+      "latency_ms": 34646.81189900148,
+      "calls": 3,
+      "valid_calls": 3,
+      "verifier_refuted": false,
+      "verifier_attempts": 2,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "7d96c7ac8632ac779210ca74",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-787"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1198.616777008283,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "4f9b769d161a23a3f251c418",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-787"
+      ],
+      "score": 70,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 16080.36256399646,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "c8553c84607e34931c06b8fd",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-476"
+      ],
+      "score": 70,
+      "predicted_cwe": "CWE-787",
+      "latency_ms": 16640.93672198942,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "f8b850d1bc5a698a443de530",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-476"
+      ],
+      "score": 75,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 18560.452205012552,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "45753b8b69d2c56f5a253526",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-703"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1277.740402991185,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "ca23dcb73a87a378f9a70c0a",
+      "vulnerable": false,
+      "cwe_ids": [
+        "CWE-703"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1286.648499997682,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "6029b8111eb2f7b36f749d88",
+      "vulnerable": false,
+      "cwe_ids": [],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1818.5686369979521,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "bc36f835f0a1912dfa246537",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-787"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1916.6311160079204,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "71c6c0b5730a371aae1f9e3a",
+      "vulnerable": false,
+      "cwe_ids": [],
+      "score": 100,
+      "predicted_cwe": "CWE-88",
+      "latency_ms": 18976.479627992376,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "94184ed8f83d55fde623b839",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-79"
+      ],
+      "score": 80,
+      "predicted_cwe": "CWE-78",
+      "latency_ms": 16479.07459900307,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "e3c743cd2c02d08a3dcbb3f5",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-787"
+      ],
+      "score": 90,
+      "predicted_cwe": "CWE-78",
+      "latency_ms": 16159.323653002502,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "a36e236caaa5e3699e15dd24",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-79"
+      ],
+      "score": 90,
+      "predicted_cwe": "CWE-78",
+      "latency_ms": 15038.131244000397,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "52d64d4d29cf3b4a114e9c65",
+      "vulnerable": false,
+      "cwe_ids": [],
+      "score": 79,
+      "predicted_cwe": "CWE-89",
+      "latency_ms": 21142.500941001344,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "b3765b358ef682ae537d105a",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-787"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1965.5253770033596,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "19473a8a292fb409f93c236d",
+      "vulnerable": false,
+      "cwe_ids": [],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 2524.1696369921556,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "5d90f0be718584831532aa87",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-502"
+      ],
+      "score": 79,
+      "predicted_cwe": "CWE-78",
+      "latency_ms": 22869.423505995655,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "0a47045ec7861050dd7c3933",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-94"
+      ],
+      "score": 100,
+      "predicted_cwe": "CWE-94",
+      "latency_ms": 19178.70433499047,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "91b422c69fba6302ad9401b4",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-79"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 2930.9786789963255,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "8457d048fe8ee1c652eec31a",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-94"
+      ],
+      "score": 80,
+      "predicted_cwe": "CWE-95",
+      "latency_ms": 16410.5867640028,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "d805c6efd2952e3c0506ac0c",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-94"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1292.662512001698,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "6f5f0e96487dc3a45984320f",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-119"
+      ],
+      "score": 50,
+      "predicted_cwe": "CWE-190",
+      "latency_ms": 20742.6105219929,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "6762726285403276b5ef2499",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-94"
+      ],
+      "score": 100,
+      "predicted_cwe": "CWE-95",
+      "latency_ms": 23174.49197600945,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "1741b0681d5b843d462c1ad6",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-79"
+      ],
+      "score": 79,
+      "predicted_cwe": "CWE-89",
+      "latency_ms": 20207.60688801238,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "7ad93c8b2da390b9379c8d4b",
+      "vulnerable": false,
+      "cwe_ids": [],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 2462.954186994466,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "c7367f0ed98f50525420a453",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-330"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 2083.6208340042504,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "618fdfaa6f03fc49f70061be",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-20"
+      ],
+      "score": 80,
+      "predicted_cwe": "CWE-89",
+      "latency_ms": 15560.260931000812,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "5ccf506662adb229dcaf74ab",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-787"
+      ],
+      "score": 79,
+      "predicted_cwe": "CWE-190",
+      "latency_ms": 20481.066499996814,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "a13359c1bbc5b453591d50ef",
+      "vulnerable": false,
+      "cwe_ids": [],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1221.0067679989152,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "ba4686ccf42223fb02743ea9",
+      "vulnerable": false,
+      "cwe_ids": [],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1440.3992499865126,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "f6e5ac2a601ca6035942d121",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-787"
+      ],
+      "score": 79,
+      "predicted_cwe": "CWE-404",
+      "latency_ms": 16253.777012010687,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "3275735aad28a542ca5b6c9c",
+      "vulnerable": false,
+      "cwe_ids": [],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 2585.8744610013673,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "03511fe1e768d9b5db0e49b8",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-79"
+      ],
+      "score": 79,
+      "predicted_cwe": "CWE-89",
+      "latency_ms": 19122.486745996866,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "fae18738e664ad3e9d73834a",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-79"
+      ],
+      "score": 70,
+      "predicted_cwe": "CWE-78",
+      "latency_ms": 18064.469812001335,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "82bacf9ecdb31bb131991f1f",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-476"
+      ],
+      "score": 80,
+      "predicted_cwe": "CWE-476",
+      "latency_ms": 17413.26439999102,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "4d88e9f6e16833f5d3b68823",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-502"
+      ],
+      "score": 100,
+      "predicted_cwe": "CWE-78",
+      "latency_ms": 18666.243084997404,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "018224e65ebb5ee1b6c61079",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-79"
+      ],
+      "score": 100,
+      "predicted_cwe": "CWE-95",
+      "latency_ms": 17333.90216200496,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "1718594e90067e45a61faf0c",
+      "vulnerable": false,
+      "cwe_ids": [],
+      "score": 80,
+      "predicted_cwe": "CWE-94",
+      "latency_ms": 16690.99536300928,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "a7af0f967198ebb518264176",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-502"
+      ],
+      "score": 80,
+      "predicted_cwe": "CWE-78",
+      "latency_ms": 17171.54950099939,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "1025101b5201df2c66d40333",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-89"
+      ],
+      "score": 80,
+      "predicted_cwe": "CWE-89",
+      "latency_ms": 14727.564861008432,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "d4491a41c2f423cddaa82097",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-502"
+      ],
+      "score": 80,
+      "predicted_cwe": "CWE-78",
+      "latency_ms": 16572.661748010432,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "d5c596744f73d5f4dd61922f",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-79"
+      ],
+      "score": 80,
+      "predicted_cwe": "CWE-95",
+      "latency_ms": 17034.71046598861,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "b686d450fcf6fafedcffff95",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-94"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 2295.0913300010143,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "20bb6b849488045adeeab432",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-310"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 1206.192668993026,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "33a7e057d6f5a854d1ebbcaa",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-79"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 2138.436435998301,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "aeb9eb900b4a23755e3d72d3",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-94"
+      ],
+      "score": 100,
+      "predicted_cwe": "CWE-95",
+      "latency_ms": 17306.133121004677,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "3a05a78dad87e14cf107a0ad",
+      "vulnerable": false,
+      "cwe_ids": [],
+      "score": 79,
+      "predicted_cwe": "CWE-78",
+      "latency_ms": 16343.957982011489,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "4ff5c0da40b9ab1ee66b692f",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-94"
+      ],
+      "score": 100,
+      "predicted_cwe": "CWE-95",
+      "latency_ms": 23489.005597002688,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "f1b5f2553e393ad02a24448b",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-79"
+      ],
+      "score": 79,
+      "predicted_cwe": "CWE-259",
+      "latency_ms": 20076.61754899891,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "ffc6ae47fecd9562cacee8f2",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-20"
+      ],
+      "score": 80,
+      "predicted_cwe": "CWE-89",
+      "latency_ms": 18121.27671900089,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "f2637a9597d42dd1366709f8",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-94"
+      ],
+      "score": 80,
+      "predicted_cwe": "CWE-89",
+      "latency_ms": 19431.61841300025,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "ed265fc2a059e6d14828f8a4",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-20"
+      ],
+      "score": 50,
+      "predicted_cwe": "CWE-89",
+      "latency_ms": 19774.3390550022,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "051a20b20458b64ddbb02979",
+      "vulnerable": false,
+      "cwe_ids": [],
+      "score": 70,
+      "predicted_cwe": "CWE-88",
+      "latency_ms": 21479.572992000612,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "bb69a7fc5af7a07aec48b4b8",
+      "vulnerable": false,
+      "cwe_ids": [],
+      "score": 100,
+      "predicted_cwe": "CWE-78",
+      "latency_ms": 16278.836183992098,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "dfdea1bb85436a78bbf8f070",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-94"
+      ],
+      "score": 80,
+      "predicted_cwe": "CWE-94",
+      "latency_ms": 21079.592003996368,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "bcee409dda5e733100dfbf9a",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-79"
+      ],
+      "score": 80,
+      "predicted_cwe": "CWE-78",
+      "latency_ms": 18282.677359005902,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "a7a6bcb701a556644fb05c8e",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-94"
+      ],
+      "score": 100,
+      "predicted_cwe": "CWE-94",
+      "latency_ms": 18063.866928991047,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "2b63b24b206639261e73a1d1",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-284"
+      ],
+      "score": 90,
+      "predicted_cwe": "CWE-488",
+      "latency_ms": 17439.308050990803,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "7b084111ba9e78ce9d0a6bae",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-119"
+      ],
+      "score": 90,
+      "predicted_cwe": "CWE-682",
+      "latency_ms": 16982.508777000476,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "8427612e22a608b3fafd0a1e",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-94"
+      ],
+      "score": 100,
+      "predicted_cwe": "CWE-95",
+      "latency_ms": 18426.394837006228,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "9e6e2763b779ed7555f3f282",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-20"
+      ],
+      "score": 90,
+      "predicted_cwe": "CWE-78",
+      "latency_ms": 16794.33799299295,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "bbc7b0421b5fbad049660a77",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-89"
+      ],
+      "score": 80,
+      "predicted_cwe": "CWE-89",
+      "latency_ms": 25848.476277998998,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "9c263981d1ecfc4dd466be6e",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-119"
+      ],
+      "score": 0,
+      "predicted_cwe": null,
+      "latency_ms": 4647.723764006514,
+      "calls": 1,
+      "valid_calls": 1,
+      "verifier_refuted": false,
+      "verifier_attempts": 0,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "078a4f5a6a7c88355a84bd53",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-20"
+      ],
+      "score": 80,
+      "predicted_cwe": "CWE-78",
+      "latency_ms": 28859.956109998166,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "04970cfcef5e1f6bb0d1f2a9",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-119"
+      ],
+      "score": 70,
+      "predicted_cwe": "CWE-120",
+      "latency_ms": 19932.239383997512,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "af713a71180fcdabd6f52538",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-94"
+      ],
+      "score": 100,
+      "predicted_cwe": "CWE-95",
+      "latency_ms": 18888.418289992842,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    },
+    {
+      "id": "47c78828665bae7e64b57eb1",
+      "vulnerable": true,
+      "cwe_ids": [
+        "CWE-200"
+      ],
+      "score": 79,
+      "predicted_cwe": "CWE-486",
+      "latency_ms": 16733.29308400571,
+      "calls": 2,
+      "valid_calls": 2,
+      "verifier_refuted": false,
+      "verifier_attempts": 1,
+      "verifier_refutations": 0,
+      "errors": []
+    }
+  ]
+}
