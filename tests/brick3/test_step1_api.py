@@ -104,7 +104,7 @@ def test_live_route_runs_inference_instead_of_replay(database_url):
     async def send(client, request, **kwargs):
         requests.append(request)
         assert request.url.path.endswith("/chat/completions")
-        assert json.loads(request.content)["model"] == "Qwen/Qwen3-8B-AWQ"
+        assert json.loads(request.content)["model"] == "Qwen/Qwen2.5-Coder-7B-Instruct"
         return httpx.Response(
             200,
             request=request,

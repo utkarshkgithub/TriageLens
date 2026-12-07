@@ -1,5 +1,8 @@
 """Small HTTP-only client for vLLM's OpenAI-compatible API."""
 
+import asyncio
+import json
+import random
 import time
 from typing import Any, Literal
 
@@ -22,7 +25,13 @@ class VLLMClient:
         self.client = client
 
     async def generate[T: BaseModel](
-        self, prompt: str, schema: type[T], *, stage: Literal["finder", "verifier"], role: str
+        self,
+        prompt: str,
+        schema: type[T],
+        *,
+        stage: Literal["finder", "verifier"],
+        role: str,
+        model: str | None = None,
     ) -> tuple[T, InferenceUsage]:
         def fail(code: Any, message: str) -> InferenceFailure:
             return InferenceFailure(
@@ -35,8 +44,14 @@ class VLLMClient:
         )
         if len(prompt) > max_chars:
             raise fail("budget", "Review exceeds the configured prompt budget")
+        default_stage_model = (
+            ("finder-lora" if stage == "finder" else "verifier-lora")
+            if self.settings.lora_enabled
+            else self.settings.vllm_model
+        )
+        target_model = model or default_stage_model
         payload: dict[str, Any] = {
-            "model": self.settings.vllm_model,
+            "model": target_model,
             "messages": [{"role": "user", "content": prompt}],
             "temperature": 0,
             "max_tokens": self.settings.vllm_max_tokens,
@@ -60,18 +75,8 @@ class VLLMClient:
         if key := self.settings.vllm_api_key.get_secret_value():
             headers["Authorization"] = f"Bearer {key}"
         start = time.perf_counter()
-        try:
-            response = await self.client.post(
-                self.settings.vllm_base_url.rstrip("/") + "/chat/completions",
-                json=payload,
-                headers=headers,
-                timeout=self.settings.vllm_timeout_seconds,
-            )
-            response.raise_for_status()
-        except httpx.TimeoutException as exc:
-            raise fail("timeout", "Inference request timed out") from exc
-        except httpx.HTTPError as exc:
-            raise fail("http", "Inference endpoint request failed") from exc
+        url = self.settings.vllm_base_url.rstrip("/") + "/chat/completions"
+        response = await self._post_with_retries(url, payload, headers, schema, fail)
         try:
             data = response.json()
             choice = data["choices"][0]
@@ -97,3 +102,72 @@ class VLLMClient:
             raise fail(
                 "invalid_output", "Inference returned incomplete or invalid schema JSON"
             ) from exc
+
+    async def _post_with_retries(
+        self,
+        url: str,
+        payload: dict[str, Any],
+        headers: dict[str, str],
+        schema: type[BaseModel],
+        fail: Any,
+    ) -> httpx.Response:
+        retryable = {429, 502, 503, 504}
+        fallback_used = False
+        max_attempts = 1 + self.settings.vllm_max_retries
+        for attempt in range(max_attempts):
+            try:
+                response = await self.client.post(
+                    url,
+                    json=payload,
+                    headers=headers,
+                    timeout=self.settings.vllm_timeout_seconds,
+                )
+            except httpx.TimeoutException as exc:
+                if attempt + 1 >= max_attempts:
+                    raise fail("timeout", "Inference request timed out") from exc
+                await self._backoff(attempt)
+                continue
+            except httpx.TransportError as exc:
+                if attempt + 1 >= max_attempts:
+                    raise fail("http", "Inference endpoint request failed") from exc
+                await self._backoff(attempt)
+                continue
+            if (
+                response.status_code in {400, 422}
+                and not fallback_used
+                and self.settings.vllm_json_fallback
+                and self.settings.vllm_schema_mode == "response_format"
+            ):
+                fallback_used = True
+                schema_hint = json.dumps(schema.model_json_schema(), sort_keys=True)
+                payload = {
+                    **payload,
+                    "response_format": {"type": "json_object"},
+                    "messages": [
+                        {
+                            "role": "user",
+                            "content": payload["messages"][0]["content"]
+                            + f"\nReturn only JSON matching this schema:\n{schema_hint}",
+                        }
+                    ],
+                }
+                continue
+            if response.status_code in retryable and attempt + 1 < max_attempts:
+                await self._backoff(attempt, response.headers.get("retry-after"))
+                continue
+            try:
+                response.raise_for_status()
+            except httpx.HTTPError as exc:
+                raise fail("http", "Inference endpoint request failed") from exc
+            return response
+        raise fail("http", "Inference endpoint request failed")
+
+    async def _backoff(self, attempt: int, retry_after: str | None = None) -> None:
+        delay = self.settings.vllm_retry_base_seconds * (2**attempt)
+        if retry_after is not None:
+            try:
+                delay = max(delay, min(30.0, float(retry_after)))
+            except ValueError:
+                pass
+        if delay > 0:
+            await asyncio.sleep(min(30.0, delay + random.uniform(0.0, 0.25 * delay)))

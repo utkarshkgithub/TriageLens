@@ -10,6 +10,7 @@ import jwt
 
 from app.config import Settings
 from app.pipeline.diff_cleaner import excluded
+from app.pipeline.neighbors import select_neighbor_paths
 from app.schemas import PRContext, PRSource
 
 
@@ -106,6 +107,7 @@ class GitHubFetcher:
                 rules = content
                 break
         commits = await self._get(f"{pr}/commits?per_page=20", headers)
+        context_files = await self._fetch_neighbors(repo, context.head_sha, files, headers)
         # Recheck after reads so a concurrent synchronize cannot mix two PR versions.
         latest = await self._get(pr, headers)
         if latest["head"]["sha"] != context.head_sha or latest["base"]["sha"] != context.base_sha:
@@ -114,11 +116,53 @@ class GitHubFetcher:
             context=context,
             diff=diff_response.text,
             files=files,
+            context_files=context_files,
             review_rules=rules,
             commit_subjects=[
                 next(iter((c["commit"].get("message") or "").splitlines()), "") for c in commits
             ],
         )
+
+    async def _fetch_neighbors(
+        self,
+        repo: str,
+        head_sha: str,
+        changed_files: dict[str, str],
+        headers: dict[str, str],
+    ) -> dict[str, str]:
+        if not changed_files:
+            return {}
+        try:
+            tree = await self._get(f"{repo}/git/trees/{head_sha}?recursive=1", headers)
+        except httpx.HTTPError:
+            return {}
+        entries = tree.get("tree")
+        if not isinstance(entries, list):
+            return {}
+        tree_paths = [
+            item["path"]
+            for item in entries
+            if isinstance(item, dict)
+            and item.get("type") == "blob"
+            and isinstance(item.get("path"), str)
+        ]
+        neighbors: dict[str, str] = {}
+        used_bytes = 0
+        for path in select_neighbor_paths(changed_files, tree_paths, max_files=15):
+            if used_bytes >= 1_000_000:
+                break
+            try:
+                content = await self._content(repo, path, head_sha, headers)
+            except httpx.HTTPError:
+                continue
+            if content is None:
+                continue
+            size = len(content.encode())
+            if size > 200_000 or used_bytes + size > 1_000_000:
+                continue
+            neighbors[path] = content
+            used_bytes += size
+        return neighbors
 
     async def _get(self, path: str, headers: dict[str, str]) -> Any:
         response = await self.client.get(path, headers=headers)

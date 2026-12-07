@@ -12,7 +12,7 @@ from typing import Any, Literal
 
 import httpx
 from app.agents.dedupe_rank import dedupe_rank
-from app.agents.finders import MODES, run_finders
+from app.agents.finders import active_roles, run_finders
 from app.agents.verifier import verify_candidates
 from app.config import Settings
 from app.llm.prompts import AgentRole, build_finder_suffix, build_shared_prefix
@@ -50,18 +50,27 @@ class RecordingClient(VLLMClient):
         self.records: list[dict[str, Any]] = []
 
     async def generate[T: BaseModel](
-        self, prompt: str, schema: type[T], *, stage: Any, role: str
+        self,
+        prompt: str,
+        schema: type[T],
+        *,
+        stage: Any,
+        role: str,
+        model: str | None = None,
     ) -> Any:
         record: dict[str, Any] = {
             "stage": stage,
             "role": role,
+            "model": model or self.settings.vllm_model,
             "prompt": prompt,
             "schema": schema.model_json_schema(),
         }
         self.records.append(record)
         token = ACTIVE_CALL.set(record)
         try:
-            result, usage = await super().generate(prompt, schema, stage=stage, role=role)
+            result, usage = await super().generate(
+                prompt, schema, stage=stage, role=role, model=model
+            )
             record.update(response=result.model_dump(mode="json"), usage=usage.model_dump())
             return result, usage
         except Exception as exc:
@@ -143,7 +152,11 @@ async def review_case(
 ) -> list[Prediction]:
     bundle = await Stage0(settings).run(prepared.source)
     trace["bundle"] = bundle.model_dump(mode="json")
-    roles: list[AgentRole] = MODES[bundle.depth_mode] if config.mode == "multi_verified" else ["A"]
+    roles = active_roles(
+        bundle,
+        single=config.mode != "multi_verified",
+        skip_empty_rules=config.skip_empty_rules_agent,
+    )
     char_limit = min(
         config.prompt_max_chars, max(1000, (config.max_model_len - config.max_tokens) * 3)
     )
@@ -266,10 +279,13 @@ async def run_experiment(
         vllm_base_url=os.environ.get("VLLM_BASE_URL", "http://127.0.0.1:8001/v1"),
         vllm_api_key=SecretStr(os.environ.get("VLLM_API_KEY", "")),
         vllm_model=config.model,
+        finder_model=config.finder_model or "",
+        verifier_model=config.verifier_model or "",
         vllm_schema_mode=config.schema_mode,
         vllm_disable_thinking=config.disable_thinking,
         vllm_max_model_len=config.max_model_len,
         vllm_max_tokens=config.max_tokens,
+        vllm_json_fallback=True,
         prompt_max_chars=config.prompt_max_chars,
         vllm_timeout_seconds=config.request_timeout_seconds,
         github_publish_enabled=False,
@@ -281,6 +297,8 @@ async def run_experiment(
         ast_max_lines=200,
         max_candidates_per_agent=20,
         verifier_concurrency=config.verifier_concurrency,
+        verifier_max_lookups=config.verifier_max_lookups,
+        skip_empty_rules_agent=config.skip_empty_rules_agent,
         semgrep_timeout_seconds=5,
         semgrep_rules_path=RULES_PATH,
     )
@@ -295,8 +313,12 @@ async def run_experiment(
             mode="json",
             include={
                 "ast_max_lines",
+                "finder_model",
+                "verifier_model",
                 "max_candidates_per_agent",
                 "verifier_concurrency",
+                "verifier_max_lookups",
+                "skip_empty_rules_agent",
                 "vllm_timeout_seconds",
                 "semgrep_timeout_seconds",
                 "enforce_style_diff",
@@ -308,7 +330,7 @@ async def run_experiment(
         ),
         "python": platform.python_version(),
         "platform": platform.platform(),
-        "context_policy": "changed-head-files-v1",
+        "context_policy": config.context_policy,
         "selection": "sorted case IDs, first N if limited",
         "limit": limit,
         "completion_tokens": "measured from endpoint usage when provided",
@@ -327,7 +349,12 @@ async def run_experiment(
             )
             response.raise_for_status()
             models = response.json()["data"]
-            if not any(m.get("id") == config.model for m in models):
+            served_ids = {m.get("id") for m in models}
+            required_models = {config.model, config.finder_model, config.verifier_model} - {
+                None,
+                "",
+            }
+            if not required_models.issubset(served_ids):
                 raise ValueError("Configured model is not served")
             write_json(output / "served_models.json", models)
         for repeat in range(config.repeats):
@@ -365,6 +392,8 @@ async def _run_one(
             or prepared.source.context.repo_full_name != case.repository
         ):
             raise ValueError("Prepared case identity mismatch")
+        if prepared.context_policy != config.context_policy:
+            raise ValueError("Prepared context policy mismatch")
         if hashlib.sha256(prepared.source.diff.encode()).hexdigest() != prepared.diff_sha256:
             raise ValueError("Prepared diff checksum mismatch")
         trace["prepared_sha256"] = digest(path)

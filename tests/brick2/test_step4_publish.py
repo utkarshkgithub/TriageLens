@@ -79,7 +79,37 @@ def test_boundaries(candidate, score, tier):
     assert dedupe_rank([verified(candidate, score)])[0].tier == tier
 
 
-@pytest.mark.parametrize("scenario", ["normal", "422", "stale", "duplicate", "legacy_duplicate", "dry"])
+def test_cross_agent_overlap_merges_unless_distinct_cwes(candidate):
+    logic_dup = candidate.model_copy(
+        update={
+            "finding_id": "B-1",
+            "source_agent": "B",
+            "category": "logic",
+            "cwe_id": None,
+            "line_start": 9,
+            "line_end": 9,
+        }
+    )
+    distinct_cwe = candidate.model_copy(
+        update={
+            "finding_id": "A-2",
+            "source_agent": "A",
+            "category": "security",
+            "cwe_id": "CWE-79",
+            "line_start": 5,
+            "line_end": 5,
+        }
+    )
+    ranked = dedupe_rank(
+        [verified(candidate, 90), verified(logic_dup, 82), verified(distinct_cwe, 85)]
+    )
+    assert len(ranked) == 2
+    assert {r.candidate.cwe_id for r in ranked} == {"CWE-89", "CWE-79"}
+
+
+@pytest.mark.parametrize(
+    "scenario", ["normal", "422", "stale", "duplicate", "legacy_duplicate", "dry"]
+)
 def test_publication(bundle, candidate, scenario):
     async def run():
         result = ReviewResult(

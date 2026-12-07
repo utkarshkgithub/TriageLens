@@ -27,18 +27,25 @@ GRAMMARS = {
     ".cc": ("cpp", "tree_sitter_cpp", "language"),
     ".cpp": ("cpp", "tree_sitter_cpp", "language"),
     ".hpp": ("cpp", "tree_sitter_cpp", "language"),
+    ".go": ("go", "tree_sitter_go", "language"),
+    ".cs": ("csharp", "tree_sitter_c_sharp", "language"),
+    ".rs": ("rust", "tree_sitter_rust", "language"),
 }
 FUNCTIONS = {
     "function_definition",
     "function_declaration",
+    "function_item",
     "method_definition",
     "method_declaration",
     "constructor_declaration",
+    "local_function_statement",
+    "func_literal",
     "arrow_function",
     "function_expression",
     "lambda_expression",
+    "closure_expression",
 }
-CALLS = {"call", "call_expression", "method_invocation"}
+CALLS = {"call", "call_expression", "method_invocation", "invocation_expression"}
 
 
 def load_review_rules(files: Mapping[str, str]) -> str:
@@ -112,37 +119,58 @@ def _language(module: str, factory: str) -> Language:
     return Language(getattr(importlib.import_module(module), factory)())
 
 
+def _index_file(
+    path: str,
+    content: str,
+    callers_by_target: dict[str, list[tuple[str, int, str]]],
+    defs_by_name: dict[str, list[tuple[str, int, str]]],
+) -> tuple[str, list[_IndexedFunction]] | None:
+    grammar = GRAMMARS.get(PurePosixPath(path).suffix.lower())
+    if grammar is None:
+        return None
+    language, module, factory = grammar
+    source = content.encode()
+    tree = Parser(_language(module, factory)).parse(source)
+    indexed: list[_IndexedFunction] = []
+    for node in walk(tree.root_node):
+        if node.type not in FUNCTIONS or node.has_error:
+            continue
+        symbol = _name(node, source)
+        signature = f"{path}:{node.start_point.row + 1} {_signature(node, source)}"
+        calls = _called_names(node, source)
+        indexed.append(_IndexedFunction(node, symbol, signature, calls))
+        defs_by_name[symbol].append((path, node.id, signature))
+        for callee in calls:
+            callers_by_target[callee].append((path, node.id, signature))
+    return (language, indexed) if indexed else None
+
+
 def extract_context(
     hunks: list[CleanedHunk],
     files: Mapping[str, str],
     *,
+    neighbor_files: Mapping[str, str] | None = None,
     max_lines: int = 200,
+    max_related_chunks: int = 12,
+    max_related_lines: int = 80,
 ) -> list[AstChunk]:
     parsed: dict[str, tuple[str, list[_IndexedFunction]]] = {}
+    neighbor_parsed: dict[str, tuple[str, list[_IndexedFunction]]] = {}
     callers_by_target: dict[str, list[tuple[str, int, str]]] = defaultdict(list)
     defs_by_name: dict[str, list[tuple[str, int, str]]] = defaultdict(list)
     for path in sorted({h.file for h in hunks} & files.keys()):
-        source = files[path].encode()
-        grammar = GRAMMARS.get(PurePosixPath(path).suffix.lower())
-        if grammar is None:
-            continue
-        language, module, factory = grammar
-        tree = Parser(_language(module, factory)).parse(source)
-        indexed: list[_IndexedFunction] = []
-        for node in walk(tree.root_node):
-            if node.type not in FUNCTIONS or node.has_error:
-                continue
-            symbol = _name(node, source)
-            signature = f"{path}:{node.start_point.row + 1} {_signature(node, source)}"
-            calls = _called_names(node, source)
-            indexed.append(_IndexedFunction(node, symbol, signature, calls))
-            defs_by_name[symbol].append((path, node.id, signature))
-            for callee in calls:
-                callers_by_target[callee].append((path, node.id, signature))
-        if indexed:
-            parsed[path] = (language, indexed)
+        if (result := _index_file(path, files[path], callers_by_target, defs_by_name)) is not None:
+            parsed[path] = result
+    neighbors = neighbor_files or {}
+    for path in sorted(neighbors.keys() - files.keys()):
+        if (
+            result := _index_file(path, neighbors[path], callers_by_target, defs_by_name)
+        ) is not None:
+            neighbor_parsed[path] = result
     chunks: list[AstChunk] = []
     seen: set[tuple[str, int, int]] = set()
+    changed_symbols: set[str] = set()
+    changed_calls: set[str] = set()
     for hunk in hunks:
         if hunk.file not in files:
             continue
@@ -193,6 +221,8 @@ def extract_context(
                 continue
             entry = min(enclosing, key=lambda fn: fn.node.end_byte - fn.node.start_byte)
             function, symbol, _, calls = entry
+            changed_symbols.add(symbol)
+            changed_calls.update(calls)
             if any(
                 chunk.file == hunk.file
                 and not chunk.fallback
@@ -236,4 +266,35 @@ def extract_context(
                     callee_signatures=callees,
                 )
             )
+    if neighbor_parsed and (changed_symbols or changed_calls):
+        related_added = 0
+        for path, (language, functions) in sorted(neighbor_parsed.items()):
+            lines = neighbors[path].splitlines()
+            if not lines:
+                continue
+            for entry in functions:
+                if related_added >= max_related_chunks:
+                    break
+                if entry.symbol not in changed_calls and not (entry.calls & changed_symbols):
+                    continue
+                start = entry.node.start_point.row + 1
+                end = min(entry.node.end_point.row + 1, start + max_related_lines - 1)
+                key = (path, start, end)
+                if key in seen:
+                    continue
+                seen.add(key)
+                chunks.append(
+                    AstChunk(
+                        file=path,
+                        line_start=start,
+                        line_end=end,
+                        language=language,
+                        symbol=entry.symbol,
+                        source="\n".join(lines[start - 1 : end]),
+                        related=True,
+                    )
+                )
+                related_added += 1
+            if related_added >= max_related_chunks:
+                break
     return chunks

@@ -1,0 +1,24 @@
+rules:
+  - id: rust-shell-command
+    languages: [rust]
+    severity: ERROR
+    message: Invoking a shell with -c can allow command injection if inputs are untrusted.
+    metadata:
+      cwe: CWE-78
+    pattern-either:
+      - pattern: Command::new("sh").arg("-c")
+      - pattern: Command::new("bash").arg("-c")
+  - id: rust-sql-format
+    languages: [rust]
+    severity: ERROR
+    message: Formatted SQL query string may allow SQL injection; prefer bound parameters.
+    metadata:
+      cwe: CWE-89
+    pattern: sqlx::query(&format!(...))
+  - id: rust-tls-invalid-certs
+    languages: [rust]
+    severity: WARNING
+    message: Accepting invalid TLS certificates disables certificate validation.
+    metadata:
+      cwe: CWE-295
+    pattern: $BUILDER.danger_accept_invalid_certs(true)

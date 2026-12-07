@@ -33,6 +33,11 @@ def main() -> None:
     prepare.add_argument("--cache", type=Path, required=True)
     prepare.add_argument("--out", type=Path, required=True)
     prepare.add_argument("--limit", type=int)
+    prepare.add_argument(
+        "--context-policy",
+        choices=["changed-head-files-v1", "changed-plus-neighbors-v2"],
+        default="changed-plus-neighbors-v2",
+    )
     runner = commands.add_parser("run")
     runner.add_argument("--dataset", type=Path, required=True)
     runner.add_argument("--prepared", type=Path, required=True)
@@ -83,7 +88,7 @@ def main() -> None:
                 print(f"{case.id}: already prepared")
                 continue
             try:
-                materialize(case, args.cache, destination)
+                materialize(case, args.cache, destination, context_policy=args.context_policy)
                 print(f"{case.id}: prepared", flush=True)
             except Exception as exc:
                 failures.append({"case_id": case.id, "error": str(exc)})

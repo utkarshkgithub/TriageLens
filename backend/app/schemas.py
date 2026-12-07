@@ -9,6 +9,7 @@ from pydantic import BaseModel, ConfigDict, Field, model_validator
 Confidence = Annotated[int, Field(strict=True, ge=0, le=100)]
 PositiveLine = Annotated[int, Field(ge=1)]
 PullRequestAction = Literal["opened", "synchronize", "reopened"]
+ModelProfile = Literal["base_8b", "lora_8b", "replay"]
 
 
 class Contract(BaseModel):
@@ -84,6 +85,7 @@ class AstChunk(Span):
     caller_signatures: list[str] = Field(default_factory=list)
     callee_signatures: list[str] = Field(default_factory=list)
     fallback: bool = False
+    related: bool = False
 
 
 class SastHint(Span):
@@ -97,6 +99,7 @@ class PRSource(Contract):
     context: PRContext
     diff: str
     files: dict[str, str]
+    context_files: dict[str, str] = Field(default_factory=dict)
     review_rules: str = ""
     commit_subjects: list[str] = Field(default_factory=list)
 
@@ -109,6 +112,7 @@ class ReviewBundle(Contract):
     sast_hints: list[SastHint]
     review_rules: str
     commit_subjects: list[str] = Field(default_factory=list)
+    context_files: dict[str, str] = Field(default_factory=dict, exclude=True)
     original_chars: int = Field(default=0, ge=0)
     cleaned_chars: int = Field(default=0, ge=0)
     sast_status: Literal["completed", "timeout", "unavailable", "error"] = "completed"
@@ -116,6 +120,15 @@ class ReviewBundle(Contract):
 
 
 class FinderCandidate(Span):
+    model_config = ConfigDict(
+        extra="forbid",
+        json_schema_extra=lambda schema: (
+            schema["required"].append("cwe_id")
+            if "cwe_id" not in schema.get("required", [])
+            else None
+        ),
+    )
+
     finding_id: str
     source_agent: Literal["A", "B", "C", "D"]
     category: str
@@ -138,6 +151,12 @@ class VerifierOutput(Contract):
     calibrated_confidence: Confidence
     severity: Literal["important", "nit"]
     pre_existing: bool = False
+
+
+class VerifierLookup(Contract):
+    need_context: bool = False
+    symbols: list[str] = Field(default_factory=list, max_length=3)
+    files: list[str] = Field(default_factory=list, max_length=2)
 
 
 class RankedFinding(Contract):
@@ -235,7 +254,7 @@ class EvaluationPrediction(Contract):
 class StoredReview(Contract):
     id: str
     created_at: datetime
-    model_profile: Literal["base_8b", "replay"]
+    model_profile: ModelProfile
     result: ReviewResult
 
 

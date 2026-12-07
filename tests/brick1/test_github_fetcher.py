@@ -22,11 +22,28 @@ def test_github_app_fetch_uses_installation_and_head_ref() -> None:
         assert request.headers["Authorization"] == "Bearer installation-token"
         if path.endswith("/files"):
             return httpx.Response(200, json=[{"filename": "src/a.py", "status": "modified"}])
+        if "/git/trees/" in path:
+            return httpx.Response(
+                200,
+                json={
+                    "tree": [
+                        {"path": "src/a.py", "type": "blob"},
+                        {"path": "src/helper.py", "type": "blob"},
+                        {"path": "README.md", "type": "blob"},
+                    ]
+                },
+            )
         if "/contents/" in path:
             assert request.url.params["ref"] == "head"
             if path.endswith("REVIEW.md"):
                 return httpx.Response(404)
-            text = "Repo rules\n" if path.endswith("CLAUDE.md") else "def f(): return 1\n"
+            text = (
+                "Repo rules\n"
+                if path.endswith("CLAUDE.md")
+                else "def helper(): return 2\n"
+                if path.endswith("src/helper.py")
+                else "from .helper import helper\ndef f(): return helper()\n"
+            )
             return httpx.Response(
                 200,
                 json={
@@ -67,7 +84,10 @@ def test_github_app_fetch_uses_installation_and_head_ref() -> None:
         ) as client:
             with patch("app.github.client.jwt.encode", return_value="signed-jwt"):
                 source = await GitHubFetcher(settings, client).fetch(context)
-            assert source.files == {"src/a.py": "def f(): return 1\n"}
+            assert source.files == {
+                "src/a.py": "from .helper import helper\ndef f(): return helper()\n"
+            }
+            assert source.context_files == {"src/helper.py": "def helper(): return 2\n"}
             assert source.review_rules == "Repo rules\n"
             assert source.commit_subjects == ["Fix behavior", ""]
             with patch("app.github.client.jwt.encode", return_value="signed-jwt"):

@@ -1,0 +1,20 @@
+{
+  "name": "multi-verified-api-development",
+  "mode": "multi_verified",
+  "split": "development",
+  "model": "google/gemini-2.5-flash",
+  "finder_model": "google/gemini-2.5-flash",
+  "verifier_model": "google/gemini-2.5-pro",
+  "model_revision": "hosted-api",
+  "context_policy": "changed-plus-neighbors-v2",
+  "disable_thinking": false,
+  "skip_empty_rules_agent": true,
+  "verifier_max_lookups": 2,
+  "training_data_note": "Hosted API baseline; public benchmark exposure is unknown",
+  "repeats": 1,
+  "threshold": 80,
+  "case_ids": [
+    "brianc_node-postgres_3650-b922f0dd",
+    "nipoppy_nipoppy_964-9421a714"
+  ]
+}

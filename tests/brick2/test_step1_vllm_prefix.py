@@ -87,7 +87,7 @@ def test_structured_failure(kind):
             return httpx.Response(200, json=data)
 
         async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as http:
-            client = VLLMClient(Settings(_env_file=None), http)
+            client = VLLMClient(Settings(_env_file=None, vllm_max_retries=0), http)
             with pytest.raises(InferenceFailure) as error:
                 await client.generate(
                     "x" * (100001 if kind == "budget" else 1),
@@ -120,6 +120,38 @@ def test_budget_respects_vllm_context_window():
     asyncio.run(run())
 
 
+def test_retries_429_and_falls_back_to_json_object():
+    async def run():
+        attempts = 0
+        payloads = []
+
+        def respond(request):
+            nonlocal attempts
+            attempts += 1
+            body = json.loads(request.content)
+            payloads.append(body)
+            if attempts == 1:
+                return httpx.Response(429, headers={"Retry-After": "0"})
+            if attempts == 2:
+                return httpx.Response(400, json={"error": "json_schema not supported"})
+            return httpx.Response(200, json=completion(FinderOutput()))
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as http:
+            client = VLLMClient(
+                Settings(_env_file=None, vllm_max_retries=2, vllm_retry_base_seconds=0.0),
+                http,
+            )
+            result, _ = await client.generate(
+                "review", FinderOutput, stage="finder", role="A", model="custom/finder"
+            )
+            assert result == FinderOutput()
+            assert attempts == 3
+            assert payloads[-1]["model"] == "custom/finder"
+            assert payloads[-1]["response_format"] == {"type": "json_object"}
+
+    asyncio.run(run())
+
+
 @pytest.mark.live_vllm
 def test_live_four_finders_and_prefix_ttft(bundle):
     import os
@@ -135,6 +167,7 @@ def test_live_four_finders_and_prefix_ttft(bundle):
         from evaluation.run_eval import evaluation_settings
 
         settings = evaluation_settings()
+        settings.skip_empty_rules_agent = False
         bundle.ast_chunks[0].source = "\n".join(
             f'def lookup_{i}(uid, cursor):\n    return cursor.execute("SELECT %s", (uid,))'
             for i in range(60)

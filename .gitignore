@@ -26,6 +26,15 @@ frontend/.sites-runtime/
 # Local evaluation inputs, traces, and Terraform state.
 evaluation/work/
 evaluation/runs/
+ml/cache/
+ml/outputs/
+ml/artifacts/adapters/
+ml/data/*.jsonl
+.ua/
+docs/report_assets/
+TriageLens_Progress_Report.*
+TriageLens_Minor_Project_Report.docx
+current_report_v6.docx
 infra/oci/.terraform/
 infra/oci/*.tfstate*
 infra/oci/*.tfplan

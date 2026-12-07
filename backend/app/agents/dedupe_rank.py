@@ -3,15 +3,17 @@
 from app.schemas import RankedFinding, VerifiedCandidate
 
 
+def _conflicting_cwe(a: VerifiedCandidate, b: VerifiedCandidate) -> bool:
+    cwe_a = (a.candidate.cwe_id or "").casefold()
+    cwe_b = (b.candidate.cwe_id or "").casefold()
+    return bool(cwe_a and cwe_b and cwe_a != cwe_b)
+
+
 def duplicate(a: VerifiedCandidate, b: VerifiedCandidate) -> bool:
     x, y = a.candidate, b.candidate
-    return (
-        x.file == y.file
-        and x.line_start <= y.line_end + 3
-        and y.line_start <= x.line_end + 3
-        and x.category.casefold() == y.category.casefold()
-        and (x.cwe_id or "").casefold() == (y.cwe_id or "").casefold()
-    )
+    if x.file != y.file or x.line_start > y.line_end + 5 or y.line_start > x.line_end + 5:
+        return False
+    return not _conflicting_cwe(a, b)
 
 
 def dedupe_rank(items: list[VerifiedCandidate]) -> list[RankedFinding]:
@@ -21,7 +23,11 @@ def dedupe_rank(items: list[VerifiedCandidate]) -> list[RankedFinding]:
         if item.verification.verdict == "refuted" or item.verification.calibrated_confidence < 50:
             discarded.append(item)
             continue
-        touching = [g for g in groups if any(duplicate(item, x) for x in g)]
+        touching = [
+            g
+            for g in groups
+            if any(duplicate(item, x) for x in g) and all(not _conflicting_cwe(item, x) for x in g)
+        ]
         merged = [item]
         for group in touching:
             merged.extend(group)

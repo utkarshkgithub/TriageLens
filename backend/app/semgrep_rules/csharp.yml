@@ -1,0 +1,24 @@
+rules:
+  - id: csharp-sql-concat
+    languages: [csharp]
+    severity: ERROR
+    message: Dynamically constructed SQL command may allow SQL injection.
+    metadata:
+      cwe: CWE-89
+    pattern-either:
+      - pattern: new SqlCommand($A + $B, ...)
+      - pattern: $CTX.Database.ExecuteSqlRaw($A + $B, ...)
+  - id: csharp-binary-formatter
+    languages: [csharp]
+    severity: ERROR
+    message: BinaryFormatter deserialization of untrusted data is unsafe.
+    metadata:
+      cwe: CWE-502
+    pattern: new BinaryFormatter(...)
+  - id: csharp-shell-execute
+    languages: [csharp]
+    severity: WARNING
+    message: Process execution with shell enabled can allow command injection.
+    metadata:
+      cwe: CWE-78
+    pattern: UseShellExecute = true

@@ -17,7 +17,7 @@ from evaluation.reviewbench.calibration import calibrate
 from evaluation.reviewbench.compare import compare
 from evaluation.reviewbench.dataset import assign_split, dataset_summary, load_cases, load_dataset
 from evaluation.reviewbench.io import digest, write_json, write_jsonl
-from evaluation.reviewbench.materialize import git
+from evaluation.reviewbench.materialize import git, materialize
 from evaluation.reviewbench.models import (
     Case,
     Experiment,
@@ -608,3 +608,88 @@ def test_oversized_pr_partitions_into_hunk_batches_without_budget_error() -> Non
         assert {f.file for f in findings} == {"a.py", "b.py"}
 
     asyncio.run(execute())
+
+
+def test_materialize_neighbors_v2_and_runner_model_validation(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    work = tmp_path / "repo"
+    work.mkdir()
+    for cmd in (
+        ["git", "init", "-b", "main"],
+        ["git", "config", "user.email", "test@example.com"],
+        ["git", "config", "user.name", "Tester"],
+    ):
+        subprocess.run(cmd, cwd=work, check=True, capture_output=True)
+    (work / "pkg").mkdir()
+    (work / "pkg" / "helper.py").write_text("def clean(x):\n    return int(x)\n")
+    (work / "pkg" / "app.py").write_text("from .helper import clean\ndef run(x):\n    return x\n")
+    subprocess.run(["git", "add", "."], cwd=work, check=True, capture_output=True)
+    subprocess.run(["git", "commit", "-m", "base"], cwd=work, check=True, capture_output=True)
+    base = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=work, text=True).strip()
+    (work / "pkg" / "app.py").write_text(
+        "from .helper import clean\ndef run(x):\n    return clean(x)\n"
+    )
+    subprocess.run(["git", "add", "."], cwd=work, check=True, capture_output=True)
+    subprocess.run(["git", "commit", "-m", "head"], cwd=work, check=True, capture_output=True)
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=work, text=True).strip()
+
+    cache = tmp_path / "cache"
+    repo_cache = cache / "owner_repo"
+    repo_cache.parent.mkdir(parents=True)
+    subprocess.run(
+        ["git", "clone", "--bare", str(work), str(repo_cache)], check=True, capture_output=True
+    )
+
+    case = Case(
+        id="local-case",
+        repository="owner/repo",
+        base=base,
+        head=head,
+        pr_number=1,
+        split="development",
+        language="Python",
+        changed_files=1,
+        changed_lines=2,
+    )
+    out = tmp_path / "prepared" / "local-case.json"
+    out.parent.mkdir(parents=True)
+    materialize(case, cache, out, context_policy="changed-plus-neighbors-v2")
+    prepared = Prepared.model_validate_json(out.read_text())
+    assert prepared.context_policy == "changed-plus-neighbors-v2"
+    assert "pkg/helper.py" in prepared.source.context_files
+    assert "def clean" in prepared.source.context_files["pkg/helper.py"]
+
+    dataset = tmp_path / "ds"
+    write_jsonl(dataset / "cases.jsonl", [case])
+    write_jsonl(dataset / "private/references.jsonl", [])
+    write_json(
+        dataset / "dataset.lock.json",
+        {
+            "cases_sha256": digest(dataset / "cases.jsonl"),
+            "references_sha256": digest(dataset / "private/references.jsonl"),
+        },
+    )
+    real_async_client = httpx.AsyncClient
+
+    def mock_client(*args: Any, **kwargs: Any) -> httpx.AsyncClient:
+        return real_async_client(
+            transport=httpx.MockTransport(
+                lambda _: httpx.Response(200, json={"data": [{"id": "Qwen/Qwen3-8B-AWQ"}]})
+            )
+        )
+
+    monkeypatch.setattr("evaluation.reviewbench.runner.httpx.AsyncClient", mock_client)
+    with pytest.raises(ValueError, match="Configured model is not served"):
+        asyncio.run(
+            run_experiment(
+                dataset,
+                out.parent,
+                tmp_path / "run-bad-model",
+                config(
+                    mode="multi_verified",
+                    finder_model="missing-finder",
+                    verifier_model="missing-verifier",
+                ),
+            )
+        )

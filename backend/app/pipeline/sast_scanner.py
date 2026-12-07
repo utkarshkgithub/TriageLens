@@ -32,6 +32,9 @@ LANG_EXTENSIONS: dict[str, set[str]] = {
     "java": {".java"},
     "c": {".c", ".h"},
     "cpp": {".cc", ".cpp", ".hpp"},
+    "go": {".go"},
+    "csharp": {".cs"},
+    "rust": {".rs"},
 }
 
 
@@ -41,7 +44,9 @@ def _supported_extensions(rules_dir: Path) -> set[str] | None:
         return None
     exts: set[str] = set()
     for path in files:
-        matches = re.findall(r"^\s*languages:\s*\[([^\]]+)\]", path.read_text(encoding="utf-8"), re.M)
+        matches = re.findall(
+            r"^\s*languages:\s*\[([^\]]+)\]", path.read_text(encoding="utf-8"), re.M
+        )
         if not matches:
             return None
         for group in matches:

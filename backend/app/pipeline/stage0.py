@@ -30,7 +30,12 @@ class Stage0:
             or "<!-- triagelens: enforce-style -->" in rules
             or f"<!-- {LEGACY_NAMESPACE}: enforce-style -->" in rules,
         )
-        chunks = extract_context(hunks, source.files, max_lines=self.settings.ast_max_lines)
+        chunks = extract_context(
+            hunks,
+            source.files,
+            neighbor_files=source.context_files,
+            max_lines=self.settings.ast_max_lines,
+        )
         scan = self.scanner.scan(source.files, hunks)
         warnings = list(scan.warnings)
         missing = sorted(
@@ -47,6 +52,7 @@ class Stage0:
             depth_mode=route_depth(hunks),
             review_rules=rules,
             commit_subjects=source.commit_subjects,
+            context_files=dict(source.context_files),
             original_chars=len(source.diff),
             cleaned_chars=sum(len(line.content) + 1 for h in hunks for line in h.lines),
             sast_status=scan.status,

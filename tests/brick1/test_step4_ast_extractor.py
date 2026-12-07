@@ -41,12 +41,33 @@ def test_typescript_callback_and_service() -> None:
         ("a.c", "int run(void) { return 1; }", "run"),
         ("a.cpp", "int run() { return 1; }", "run"),
         ("a.tsx", "const run = () => { return <div />; };", "run"),
+        ("a.go", "package main; func run() int { return 1 }", "run"),
+        ("A.cs", "class A { int run() { return 1; } }", "run"),
+        ("a.rs", "fn run() -> i32 { 1 }", "run"),
     ],
 )
 def test_supported_languages(path: str, source: str, symbol: str) -> None:
     chunk = extract_context(changed(path, 1), {path: source})[0]
     assert not chunk.fallback
     assert chunk.symbol == symbol
+
+
+def test_cross_file_neighbor_extraction() -> None:
+    changed_src = (
+        "from auth.validators import check_token\n\ndef handle(tok):\n    return check_token(tok)\n"
+    )
+    neighbor_src = "def check_token(tok):\n    return bool(tok)\n"
+    chunks = extract_context(
+        changed("api/route.py", 4),
+        {"api/route.py": changed_src},
+        neighbor_files={"auth/validators.py": neighbor_src},
+    )
+    primary = [c for c in chunks if not c.related]
+    related = [c for c in chunks if c.related]
+    assert primary[0].callee_signatures == ["auth/validators.py:1 def check_token(tok):"]
+    assert len(related) == 1
+    assert related[0].file == "auth/validators.py"
+    assert related[0].symbol == "check_token"
 
 
 def test_parse_error_unsupported_and_budget_fallback() -> None:

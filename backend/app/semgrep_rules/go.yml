@@ -1,0 +1,30 @@
+rules:
+  - id: go-sql-sprintf
+    languages: [go]
+    severity: ERROR
+    message: Formatted SQL string passed to database query may allow SQL injection.
+    metadata:
+      cwe: CWE-89
+    patterns:
+      - pattern-either:
+          - pattern: $DB.Query(fmt.Sprintf(...), ...)
+          - pattern: $DB.QueryRow(fmt.Sprintf(...), ...)
+          - pattern: $DB.Exec(fmt.Sprintf(...), ...)
+          - pattern: $DB.Query($A + $B, ...)
+          - pattern: $DB.Exec($A + $B, ...)
+  - id: go-shell-command
+    languages: [go]
+    severity: ERROR
+    message: Shell execution via exec.Command can allow command injection if inputs are untrusted.
+    metadata:
+      cwe: CWE-78
+    pattern-either:
+      - pattern: exec.Command("sh", "-c", $CMD, ...)
+      - pattern: exec.Command("bash", "-c", $CMD, ...)
+  - id: go-insecure-tls
+    languages: [go]
+    severity: WARNING
+    message: Disabling TLS certificate verification exposes connections to MITM attacks.
+    metadata:
+      cwe: CWE-295
+    pattern: "InsecureSkipVerify: true"

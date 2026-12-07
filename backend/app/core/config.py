@@ -45,15 +45,22 @@ class Settings(BaseSettings):
     github_publish_enabled: bool = False
     vllm_base_url: str = "http://localhost:8001/v1"
     vllm_api_key: SecretStr = SecretStr("")
-    vllm_model: str = "Qwen/Qwen3-8B-AWQ"
+    vllm_model: str = "Qwen/Qwen2.5-Coder-7B-Instruct"
+    finder_model: str = ""
+    verifier_model: str = ""
     vllm_schema_mode: Literal["guided_json", "structured_outputs", "response_format"] = (
         "response_format"
     )
     vllm_disable_thinking: bool = True
     vllm_timeout_seconds: float = Field(default=120, gt=0)
+    vllm_max_retries: int = Field(default=3, ge=0, le=10)
+    vllm_retry_base_seconds: float = Field(default=1.0, ge=0.0, le=30.0)
+    vllm_json_fallback: bool = True
     vllm_max_model_len: int = Field(default=16384, ge=1024)
     vllm_max_tokens: int = Field(default=4096, ge=256)
     verifier_concurrency: int = Field(default=4, ge=1, le=16)
+    verifier_max_lookups: int = Field(default=2, ge=0, le=4)
+    skip_empty_rules_agent: bool = True
     max_candidates_per_agent: int = Field(default=20, ge=1, le=100)
     prompt_max_chars: int = Field(default=100000, ge=1000)
 

@@ -153,3 +153,71 @@ def test_verifier_scopes_context_to_overlapping_chunks(bundle, candidate):
     prompt = build_verifier_prompt(bundle, candidate)
     assert "unrelated_fn" not in prompt
     assert "UNRELATED" not in prompt
+
+
+def test_verifier_on_demand_neighbor_lookup_resolves_uncertain(bundle, candidate):
+    from app.schemas import VerifierLookup
+
+    async def run():
+        bundle.context_files = {"auth/sanitize.py": "def sanitize_uid(uid):\n    return int(uid)\n"}
+        calls = 0
+        seen_models = []
+
+        def respond(request):
+            nonlocal calls
+            calls += 1
+            body = json.loads(request.content)
+            seen_models.append(body["model"])
+            prompt = body["messages"][0]["content"]
+            schema_name = body["response_format"]["json_schema"]["name"]
+            if schema_name == "VerifierLookup":
+                return httpx.Response(
+                    200,
+                    json=completion(
+                        VerifierLookup(need_context=True, symbols=["sanitize_uid"], files=[])
+                    ),
+                )
+            if "retrieved_neighbors" in prompt:
+                assert "return int(uid)" in prompt
+                return httpx.Response(
+                    200,
+                    json=completion(
+                        VerifierOutput(
+                            finding_id=candidate.finding_id,
+                            verdict="refuted",
+                            refutation_attempt="sanitize_uid casts uid to int in auth/sanitize.py",
+                            calibrated_confidence=10,
+                            severity="important",
+                        )
+                    ),
+                )
+            return httpx.Response(
+                200,
+                json=completion(
+                    VerifierOutput(
+                        finding_id=candidate.finding_id,
+                        verdict="uncertain",
+                        refutation_attempt="Need caller sanitizer definition",
+                        calibrated_confidence=60,
+                        severity="important",
+                    )
+                ),
+            )
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as http:
+            result = await verify_candidates(
+                bundle,
+                [candidate],
+                VLLMClient(
+                    Settings(
+                        _env_file=None, verifier_model="strong-verifier", verifier_max_lookups=1
+                    ),
+                    http,
+                ),
+            )
+            assert calls == 3
+            assert not result.errors
+            assert seen_models == ["strong-verifier", "strong-verifier", "strong-verifier"]
+            assert result.findings[0].verification.verdict == "refuted"
+
+    asyncio.run(run())

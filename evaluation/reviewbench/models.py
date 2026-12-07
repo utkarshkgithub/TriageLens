@@ -8,6 +8,7 @@ from pydantic import Field, model_validator
 
 Split = Literal["development", "calibration", "test"]
 Mode = Literal["sast", "single", "single_verified", "multi_verified"]
+ContextPolicy = Literal["changed-head-files-v1", "changed-plus-neighbors-v2"]
 
 
 def safe_path(value: str) -> str:
@@ -60,7 +61,7 @@ class Prediction(Span):
 class Prepared(Contract):
     case_id: str
     source: PRSource
-    context_policy: Literal["changed-head-files-v1"] = "changed-head-files-v1"
+    context_policy: ContextPolicy = "changed-plus-neighbors-v2"
     diff_sha256: str = Field(pattern=r"^[a-f0-9]{64}$")
 
 
@@ -106,13 +107,18 @@ class Experiment(Contract):
     mode: Mode = "single_verified"
     split: Split = "development"
     model: str = "Qwen/Qwen3-8B-AWQ"
+    finder_model: str | None = None
+    verifier_model: str | None = None
     model_revision: str = Field(min_length=1)
+    context_policy: ContextPolicy = "changed-plus-neighbors-v2"
     repeats: int = Field(default=1, ge=1, le=20)
     case_ids: list[str] = Field(default_factory=list)
     threshold: int = Field(default=80, ge=0, le=100)
     timeout_seconds: float = Field(default=600, gt=0, le=3600)
     request_timeout_seconds: float = Field(default=120, gt=0, le=3600)
     verifier_concurrency: int = Field(default=8, ge=1, le=16)
+    verifier_max_lookups: int = Field(default=2, ge=0, le=4)
+    skip_empty_rules_agent: bool = True
     max_model_len: int = Field(default=16384, ge=1024)
     max_tokens: int = Field(default=4096, ge=256)
     prompt_max_chars: int = Field(default=100000, ge=1000)

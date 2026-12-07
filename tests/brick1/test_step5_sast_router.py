@@ -114,3 +114,16 @@ def test_scanner_skips_unsupported_extensions(monkeypatch: pytest.MonkeyPatch) -
     result = scanner.scan({"main.c": "int main() { return 0; }"}, added("main.c", "int main() {}"))
     assert result.status == "completed" and not result.hints
     popen.assert_not_called()
+
+
+def test_real_semgrep_go_csharp_rust_rules() -> None:
+    scanner = SastScanner(Settings(_env_file=None).semgrep_rules_path)
+    go_src = (
+        'package main\nfunc q(db *sql.DB, u string) {\n\tdb.Query(fmt.Sprintf("SELECT %s", u))\n}\n'
+    )
+    cs_src = 'class A { void Q(string u) { new SqlCommand("SELECT " + u); } }\n'
+    rs_src = 'fn q(u: &str) { sqlx::query(&format!("SELECT {}", u)); }\n'
+    for path, src in [("db.go", go_src), ("Db.cs", cs_src), ("db.rs", rs_src)]:
+        res = scanner.scan({path: src}, added(path, src))
+        assert res.status == "completed", res
+        assert any(h.cwe_id == "CWE-89" for h in res.hints), (path, res)

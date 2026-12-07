@@ -35,6 +35,7 @@ def test_parallel_isolation(bundle, candidate, mode, roles):
 
         async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as http:
             bundle.depth_mode = mode
+            bundle.review_rules = "Enforce explicit audit logging."
             batch = await run_finders(bundle, VLLMClient(Settings(_env_file=None), http))
             assert seen == roles and peak == len(roles)
             assert [c.source_agent for c in batch.output.findings] == roles
@@ -52,7 +53,10 @@ def test_one_failure_does_not_drop_other_agents(bundle, candidate):
             return httpx.Response(200, json=completion(FinderOutput(findings=[candidate])))
 
         async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as http:
-            batch = await run_finders(bundle, VLLMClient(Settings(_env_file=None), http))
+            bundle.review_rules = "Enforce explicit audit logging."
+            batch = await run_finders(
+                bundle, VLLMClient(Settings(_env_file=None, vllm_max_retries=0), http)
+            )
             assert len(batch.output.findings) == 3 and len(batch.errors) == 1
 
     asyncio.run(run())
@@ -79,5 +83,33 @@ def test_invalid_or_excess_findings_are_not_silent(bundle, candidate, problem):
             assert not batch.output.findings
             assert len(batch.errors) == 1
             assert batch.errors[0].code == ("budget" if problem == "limit" else "invalid_output")
+
+    asyncio.run(run())
+
+
+def test_skips_agent_c_without_custom_rules_and_uses_finder_model(bundle, candidate):
+    from app.pipeline.ast_extractor import DEFAULT_REVIEW_RULES
+
+    async def run():
+        seen = []
+        models = []
+
+        def respond(request):
+            body = json.loads(request.content)
+            models.append(body["model"])
+            prompt = body["messages"][0]["content"]
+            seen.append(prompt.split("--- CACHE BOUNDARY ---\nAgent ")[1][0])
+            return httpx.Response(200, json=completion(FinderOutput(findings=[candidate])))
+
+        async with httpx.AsyncClient(transport=httpx.MockTransport(respond)) as http:
+            for rules in ("", DEFAULT_REVIEW_RULES):
+                seen.clear()
+                bundle.depth_mode = "deep"
+                bundle.review_rules = rules
+                await run_finders(
+                    bundle, VLLMClient(Settings(_env_file=None, finder_model="fast-finder"), http)
+                )
+                assert seen == ["A", "B", "D"]
+                assert all(m == "fast-finder" for m in models)
 
     asyncio.run(run())

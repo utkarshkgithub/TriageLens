@@ -5,11 +5,11 @@ services:
     profiles: [inference]
     command:
       - --model
-      - Qwen/Qwen3-8B-AWQ
+      - Qwen/Qwen2.5-Coder-7B-Instruct
       - --revision
-      - 4da05a8edb55c6046cce958586c33b61da07bb79
+      - c03e6d358207e414f1eca0bb1891e29f1db0e242
       - --served-model-name
-      - Qwen/Qwen3-8B-AWQ
+      - Qwen/Qwen2.5-Coder-7B-Instruct
       - --enable-prefix-caching
       - --max-model-len
       - "16384"
