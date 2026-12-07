@@ -9,18 +9,28 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from psycopg_pool import AsyncConnectionPool
 
-from app.schemas import ActivityDay, ReviewList, ReviewQuota, ReviewResult, StoredReview
+from app.schemas import (
+    ActivityDay,
+    ModelProfile,
+    ReviewList,
+    ReviewQuota,
+    ReviewResult,
+    StoredReview,
+)
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS reviews (
     id text PRIMARY KEY,
     created_at timestamptz NOT NULL DEFAULT now(),
-    model_profile text NOT NULL CHECK (model_profile IN ('base_8b', 'replay')),
+    model_profile text NOT NULL CHECK (model_profile IN ('base_8b', 'lora_8b', 'replay')),
     result jsonb NOT NULL
 );
 ALTER TABLE reviews
     ADD COLUMN IF NOT EXISTS installation_id bigint,
     ADD COLUMN IF NOT EXISTS owner_user_id text;
+ALTER TABLE reviews DROP CONSTRAINT IF EXISTS reviews_model_profile_check;
+ALTER TABLE reviews ADD CONSTRAINT reviews_model_profile_check
+    CHECK (model_profile IN ('base_8b', 'lora_8b', 'replay'));
 CREATE TABLE IF NOT EXISTS diff_hunks (
     review_id text NOT NULL REFERENCES reviews(id) ON DELETE CASCADE,
     ordinal integer NOT NULL,
@@ -114,7 +124,7 @@ class ReviewStore:
     async def save(
         self,
         result: ReviewResult,
-        profile: Literal["base_8b", "replay"],
+        profile: ModelProfile,
         review_id: str | None = None,
         *,
         owner_user_id: str | None = None,

@@ -29,10 +29,11 @@ export type Finding = {
   tier: "post_to_pr" | "dashboard_only" | "discarded";
   posted_to_pr: boolean;
 };
+export type ModelProfile = "base_8b" | "lora_8b" | "replay";
 export type Review = {
   id: string;
   created_at: string;
-  model_profile: "base_8b" | "replay";
+  model_profile: ModelProfile;
   result: {
     bundle: {
       context: {

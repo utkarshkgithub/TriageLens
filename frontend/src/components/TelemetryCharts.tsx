@@ -32,6 +32,30 @@ export function TelemetryCharts({
   const points = coords.map((p) => `${p.x},${p.y}`).join(" ");
   const lastX = coords[coords.length - 1]?.x ?? 20;
   const replay = telemetry?.model_profiles.includes("replay");
+  const profileCompare = (["base_8b", "lora_8b"] as const)
+    .map((profile) => {
+      const items = reviews.filter((r) => r.model_profile === profile);
+      if (!items.length) return null;
+      const avgHealth = Math.round(
+        items.reduce((sum, r) => sum + healthScore(r), 0) / items.length,
+      );
+      const avgMs = Math.round(
+        items.reduce(
+          (sum, r) =>
+            sum +
+            Object.values(r.result.telemetry.stage_ms).reduce((a, b) => a + b, 0),
+          0,
+        ) / items.length,
+      );
+      return {
+        profile,
+        label: profile === "lora_8b" ? "LoRA 8B" : "Base 8B",
+        count: items.length,
+        avgHealth,
+        avgMs,
+      };
+    })
+    .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
   return (
     <div className="charts-grid">
       <section className="surface chart-panel">
@@ -145,6 +169,19 @@ export function TelemetryCharts({
               : `${Math.round(telemetry.cache_hit_ratio * 100)}%`}
           </strong>
         </div>
+        {profileCompare.length > 0 && (
+          <div className="cache-stat" aria-label="Base vs LoRA comparison">
+            <span>Base 8B vs LoRA 8B</span>
+            <strong>
+              {profileCompare
+                .map(
+                  (item) =>
+                    `${item.label}: ${item.count} · health ${item.avgHealth} · ${item.avgMs} ms`,
+                )
+                .join(" | ")}
+            </strong>
+          </div>
+        )}
         <p className="fine-print">
           {replay
             ? "Replay timings and cache counts are illustrative."

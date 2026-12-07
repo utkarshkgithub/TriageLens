@@ -13,6 +13,7 @@ from app.llm.vllm_client import VLLMClient
 from app.pipeline.stage0 import Stage0
 from app.schemas import (
     ActivityDay,
+    ModelProfile,
     ReviewActivity,
     ReviewList,
     ReviewTelemetry,
@@ -109,7 +110,8 @@ async def run_live_review(identity: str, request: Request) -> StoredReview:
             result = await ReviewOrchestrator(Stage0(settings), VLLMClient(settings, client)).run(
                 fixture.source
             )
-            return await store.save(result, "base_8b", owner_user_id=tenant_user(request))
+            profile: ModelProfile = "lora_8b" if settings.lora_enabled else "base_8b"
+            return await store.save(result, profile, owner_user_id=tenant_user(request))
     except TimeoutError as exc:
         raise HTTPException(504, "Live review timed out. Reduce review context or retry.") from exc
 

@@ -334,7 +334,9 @@ export function Dashboard({
                           >
                             {review.model_profile === "replay"
                               ? "Replay"
-                              : "Base 8B"}
+                              : review.model_profile === "lora_8b"
+                                ? "LoRA 8B"
+                                : "Base 8B"}
                           </Badge>
                         </Link>
                       );
@@ -406,7 +408,11 @@ export function Dashboard({
                       : "live-badge"
                   }
                 >
-                  {selected.model_profile === "replay" ? "Replay" : "Base 8B"}
+                  {selected.model_profile === "replay"
+                    ? "Replay"
+                    : selected.model_profile === "lora_8b"
+                      ? "LoRA 8B"
+                      : "Base 8B"}
                 </Badge>
               </div>
               <div className="detail-meta">

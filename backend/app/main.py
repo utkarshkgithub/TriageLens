@@ -13,7 +13,7 @@ from starlette.middleware.base import RequestResponseEndpoint
 from app.compat import dashboard_header
 from app.config import Settings, get_settings
 from app.github.client import GitHubFetcher
-from app.schemas import PRSource, ReviewBundle, ReviewNotice, ReviewResult
+from app.schemas import ModelProfile, PRSource, ReviewBundle, ReviewNotice, ReviewResult
 from app.storage.api import router as storage_router
 from app.storage.db import ReviewStore
 from app.storage.replay import FIXTURE_IDS, load_fixture, replay_review_id
@@ -96,7 +96,8 @@ def create_app(settings: Settings | None = None, worker: ReviewWorker | None = N
 
                 async def persist(result: ReviewBundle | ReviewResult) -> None:
                     if isinstance(result, ReviewResult):
-                        await store.save(result, "base_8b")
+                        profile: ModelProfile = "lora_8b" if settings.lora_enabled else "base_8b"
+                        await store.save(result, profile)
 
                 app.state.worker.on_result = persist
             await app.state.worker.start()
